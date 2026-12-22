@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["crates/fs-os-root"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.97.1"
+repository = "https://github.com/FreeSynergy-Net/fs-os-root"
+publish = ["freesynergy"]
+
+[workspace.dependencies]
+# The OS contract (OsFamily and its parts) and its conformance kit; this repo holds the ROOT family only.
+fs-kernel-os = { version = "0.8.5", registry = "freesynergy" }

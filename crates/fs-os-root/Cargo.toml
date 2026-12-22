@@ -1,0 +1,18 @@
+[package]
+name = "fs-os-root"
+description = "The root operating-system family of FreeSynergy: answers every part away (fail closed) and fits no host; every real family extends it"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+fs-kernel-os.workspace = true
+fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy" }
+# `CheckedName::parse` of the family name.
+fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
+
+[dev-dependencies]
+fs-kernel-os = { workspace = true, features = ["kit"] }

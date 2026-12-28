@@ -40,6 +40,7 @@ pub struct PrivateFolder {
 )]
 impl PrivateFolder {
     #[doc(hidden)]
+    #[must_use]
     pub fn new(handle: OsHandle) -> Self {
         Self { handle }
     }
@@ -105,6 +106,7 @@ pub struct Judged {
 )]
 impl Judged {
     #[doc(hidden)]
+    #[must_use]
     pub fn new(handle: OsHandle, device: u64, inode: u64) -> Self {
         Self {
             handle,
@@ -114,6 +116,7 @@ impl Judged {
     }
 
     #[doc(hidden)]
+    #[must_use]
     pub fn owned_handle(&self) -> &OsHandle {
         &self.handle
     }
@@ -162,6 +165,7 @@ pub struct ModuleFolder {
 )]
 impl ModuleFolder {
     #[doc(hidden)]
+    #[must_use]
     pub fn new(folder: Judged, file: OsHandle) -> Self {
         Self { folder, file }
     }

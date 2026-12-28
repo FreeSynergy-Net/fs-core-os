@@ -35,15 +35,9 @@ pub struct Link {
 }
 
 impl Link {
-    /// Wraps a stream a node made (crate-private: only nodes make a link).
-    #[cfg_attr(
-        not(unix),
-        expect(
-            dead_code,
-            reason = "the unix node makes the first real link in the next head; the fake makes one now"
-        )
-    )]
+    /// Wraps a stream a node made (hidden: only a node of the `fs-os-*` family makes a link, a rule checked by OS-4, not by the compiler).
     #[doc(hidden)]
+    #[must_use]
     pub fn new(stream: Box<dyn Duplex>) -> Self {
         Self { stream }
     }

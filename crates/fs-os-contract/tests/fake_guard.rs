@@ -82,7 +82,8 @@ fn no_manifest_or_cargo_config_of_the_workspace_sets_the_fake_cfg_or_names_a_fak
 #[test]
 fn a_release_build_with_the_fake_cfg_does_not_compile() {
     let text = fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/fake.rs"))
-        .expect("fake source");
+        .expect("fake source")
+        .replace("\r\n", "\n");
     assert!(
         text.contains("#[cfg(not(debug_assertions))]\ncompile_error!"),
         "the fakes must carry a compile_error for builds without debug assertions"

@@ -23,6 +23,7 @@ pub struct ToolIdentity {
 )]
 impl ToolIdentity {
     #[doc(hidden)]
+    #[must_use]
     pub fn new(path: PathBuf, device: u64, inode: u64) -> Self {
         Self {
             path,
@@ -70,6 +71,7 @@ pub struct TrustedTool {
 )]
 impl TrustedTool {
     #[doc(hidden)]
+    #[must_use]
     pub fn new(identity: ToolIdentity, handle: crate::handle::OsHandle) -> Self {
         Self { identity, handle }
     }

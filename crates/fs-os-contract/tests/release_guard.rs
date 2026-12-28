@@ -14,15 +14,7 @@ fn probe(package: &str) -> (bool, String) {
     let scratch = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("scratch target folder");
     let output = Command::new(env!("CARGO"))
         .current_dir(&root)
-        .args([
-            "check",
-            "--release",
-            "--lib",
-            "--offline",
-            "--locked",
-            "-p",
-            package,
-        ])
+        .args(["check", "--release", "--lib", "--locked", "-p", package])
         .env("RUSTFLAGS", "--cfg fs_os_fake")
         .env("CARGO_TARGET_DIR", scratch.path())
         .env_remove("CARGO_ENCODED_RUSTFLAGS")

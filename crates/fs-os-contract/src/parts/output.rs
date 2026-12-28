@@ -35,6 +35,8 @@ pub struct OutputFolder {
 }
 
 impl OutputFolder {
+    /// Hidden constructor of the family: it proves nothing by itself (the checked rule OS-4 keeps it to the `fs-os-*` crates). Only
+    /// [`OutputFolderPart::open_output`] gives the judgement that the folder was new or empty.
     #[doc(hidden)]
     #[must_use]
     pub fn new(sink: Box<dyn OutputSink>) -> Self {
@@ -75,6 +77,8 @@ pub struct PassedFile {
 }
 
 impl PassedFile {
+    /// Hidden constructor of the family: it proves nothing by itself (the checked rule OS-4 keeps it to the `fs-os-*` crates). Only
+    /// [`OutputFolderPart::read_passed_file`] gives the judgement.
     #[doc(hidden)]
     #[must_use]
     pub fn new(bytes: Vec<u8>) -> Self {

@@ -31,5 +31,5 @@ pub use screen::{ConsentRequest, ScreenPart, ScreenPicture};
 pub use screen_proof::{CONSENT_LIFETIME, ConsentProof, Spent};
 pub use screen_values::{
     ConsentKind, MAX_PIXELS, Pixels, ScreenId, ScreenTarget, ScreenWays, TakeId, WindowFacts,
-    WindowId,
+    WindowGrab, WindowId, WindowOwner, WindowView,
 };

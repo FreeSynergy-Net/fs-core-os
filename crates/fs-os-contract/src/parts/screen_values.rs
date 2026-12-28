@@ -71,31 +71,44 @@ impl ScreenWays {
     }
 }
 
-/// What the OS knows about one window, measured by the part (never read from a title).
+/// Whose window it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct WindowFacts {
-    /// The window belongs to OUR process.
-    pub ours: bool,
-    /// The window is minimized: it has no pixels.
-    pub minimized: bool,
-    /// Another window lies over it.
-    pub covered: bool,
-    /// The way grabs the window's own composited buffer (a cover is then not in the picture).
-    pub own_buffer: bool,
+pub enum WindowOwner {
+    /// A window of OUR process.
+    Ours,
+    /// A window of another process.
+    Foreign,
 }
 
-impl WindowFacts {
-    /// The facts of a window.
-    #[must_use]
-    pub const fn new(ours: bool, minimized: bool, covered: bool, own_buffer: bool) -> Self {
-        Self {
-            ours,
-            minimized,
-            covered,
-            own_buffer,
-        }
-    }
+/// What can be seen of a window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WindowView {
+    /// Minimized: it has no pixels.
+    Minimized,
+    /// Another window lies over it.
+    Covered,
+    /// Nothing lies over it.
+    Clear,
+}
+
+/// How the way reads the window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WindowGrab {
+    /// The window's own composited buffer: a cover is not in the picture.
+    OwnBuffer,
+    /// A region of the screen: a cover would be in the picture.
+    Region,
+}
+
+/// What the OS knows about one window, measured by the part (never read from a title).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WindowFacts {
+    /// Whose window it is.
+    pub owner: WindowOwner,
+    /// What can be seen of it.
+    pub view: WindowView,
+    /// How the way reads it.
+    pub grab: WindowGrab,
 }
 
 /// Raw pixels, four bytes (red, green, blue, alpha) each, row by row.

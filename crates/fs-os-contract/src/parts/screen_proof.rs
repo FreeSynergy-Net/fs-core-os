@@ -53,7 +53,6 @@ impl Spent {
 
 impl ConsentProof {
     #[doc(hidden)]
-    #[must_use]
     pub fn new(
         target: ScreenTarget,
         kind: ConsentKind,
@@ -86,7 +85,7 @@ impl ConsentProof {
     ///
     /// # Errors
     /// `WrongTake` for another run, `Expired` after the bound or when the boot differs.
-    pub fn spend(self, take: &TakeId, now: (BootId, Ticks)) -> Result<Spent, RefusedReason> {
+    pub fn spend(self, take: &TakeId, now: &(BootId, Ticks)) -> Result<Spent, RefusedReason> {
         if self.take != *take {
             return Err(RefusedReason::WrongTake);
         }

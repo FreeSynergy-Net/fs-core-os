@@ -12,23 +12,27 @@ use fs_os_contract::{
     ScreenId, ScreenPart, ScreenTarget, ScreenWays, TakeId, WindowFacts, WindowId,
 };
 
+use WindowGrab::{OwnBuffer, Region};
+use WindowOwner::{Foreign, Ours};
+use WindowView::{Clear, Covered, Minimized};
+
 const TAKE: TakeId = TakeId([1; 16]);
 const OTHER_TAKE: TakeId = TakeId([2; 16]);
 
-fn window(ours: bool, minimized: bool, covered: bool, own_buffer: bool) -> Window {
+fn window(owner: WindowOwner, view: WindowView, grab: WindowGrab) -> Window {
     Window {
-        facts: WindowFacts::new(ours, minimized, covered, own_buffer),
+        facts: WindowFacts { owner, view, grab },
         grey: 7,
     }
 }
 
 fn screen() -> FakeScreen {
     FakeScreen::new(Ok(ScreenWays::new(true, true)))
-        .with_window(1, window(true, false, false, true))
-        .with_window(2, window(false, false, false, true))
-        .with_window(3, window(true, true, false, true))
-        .with_window(4, window(true, false, true, false))
-        .with_window(5, window(true, false, true, true))
+        .with_window(1, window(Ours, Clear, OwnBuffer))
+        .with_window(2, window(Foreign, Clear, OwnBuffer))
+        .with_window(3, window(Ours, Minimized, OwnBuffer))
+        .with_window(4, window(Ours, Covered, Region))
+        .with_window(5, window(Ours, Covered, OwnBuffer))
 }
 
 fn request(target: ScreenTarget) -> ConsentRequest {
@@ -148,7 +152,7 @@ fn a_window_that_cannot_be_grabbed_honestly_is_refused() {
 #[test]
 fn a_way_that_grabs_windows_only_refuses_a_whole_screen() {
     let part = FakeScreen::new(Ok(ScreenWays::new(true, false)))
-        .with_window(1, window(true, false, false, true));
+        .with_window(1, window(Ours, Clear, OwnBuffer));
     let whole = part
         .ask_consent(request(ScreenTarget::Screen(ScreenId(0))))
         .expect("proof");

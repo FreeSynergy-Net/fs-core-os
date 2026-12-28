@@ -8,7 +8,8 @@ use fs_core_time::{BootId, Ticks};
 
 use super::screen_proof::{ConsentProof, Spent};
 use super::screen_values::{
-    ConsentKind, Pixels, ScreenTarget, ScreenWays, TakeId, WindowFacts, WindowId,
+    ConsentKind, Pixels, ScreenTarget, ScreenWays, TakeId, WindowFacts, WindowGrab, WindowId,
+    WindowOwner, WindowView,
 };
 use crate::away::{Answer, AwayReason, Refusal, RefusedReason, away};
 use crate::sealed::Sealed;
@@ -107,16 +108,16 @@ pub trait ScreenPart: Sealed {
         if !offered {
             return away(AwayReason::NoScreen);
         }
-        let spent = proof.spend(take, self.now()?).map_err(Refusal::Refused)?;
+        let spent = proof.spend(take, &self.now()?).map_err(Refusal::Refused)?;
         if let ScreenTarget::Window(window) = target {
             let facts = self.window_facts(window)?;
-            if spent.kind() == ConsentKind::OwnWindow && !facts.ours {
+            if spent.kind() == ConsentKind::OwnWindow && facts.owner != WindowOwner::Ours {
                 return Err(Refusal::Refused(RefusedReason::NotOurWindow));
             }
-            if facts.minimized {
+            if facts.view == WindowView::Minimized {
                 return Err(Refusal::Refused(RefusedReason::Minimized));
             }
-            if facts.covered && !facts.own_buffer {
+            if facts.view == WindowView::Covered && facts.grab != WindowGrab::OwnBuffer {
                 return Err(Refusal::Refused(RefusedReason::Covered));
             }
         }

@@ -51,7 +51,7 @@ impl ToolIdentity {
 }
 
 /// A system tool that was judged: its identity and the open handle that was judged. Only a node makes one, from the closed list of
-/// its family: no field is public, so no other crate can pair a listed identity with a handle of its own.
+/// its family: no field is public (the `compile_fail` row below proves only that, the seal itself is the checked rule OS-4), so no other crate can pair a listed identity with a handle of its own.
 ///
 /// ```compile_fail,E0451
 /// fn forge(identity: fs_os_contract::ToolIdentity, handle: fs_os_contract::OsHandle) -> fs_os_contract::TrustedTool {

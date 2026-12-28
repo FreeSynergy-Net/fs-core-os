@@ -21,7 +21,7 @@ pub const PACKAGED_MODULES: &str = "/usr/libexec/freesynergy/modules";
 /// other data folder.
 pub const SYSTEM_DATA: &str = "/usr/share/freesynergy";
 
-/// A folder that is private to this person, held open. Only a node makes one, from a handle it judged: no field is public, so no
+/// A folder that is private to this person, held open. Only a node makes one, from a handle it judged: no field is public (the `compile_fail` row below proves only that, the seal itself is the checked rule OS-4), so no
 /// other crate can build one from a handle of its own.
 ///
 /// ```compile_fail,E0451

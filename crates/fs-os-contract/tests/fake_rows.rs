@@ -4,9 +4,9 @@
 
 #![cfg(all(unix, fs_os_fake))]
 
+use fs_core_time::Ticks;
 use fs_os_contract::fake::{FakeNode, link_pair};
 use fs_os_contract::{PeerPart as _, Refusal};
-use fs_core_time::Ticks;
 use std::io::{Read as _, Write as _};
 
 #[test]

@@ -6,8 +6,8 @@
 
 use std::path::Path;
 
-use fs_os_contract::{ALLOWED_FLAGS, Argument, ElevatedRun, OsRefusalKind, RepoId, TrustedTool};
 use fs_core_value::{CheckedName as _, PackageName};
+use fs_os_contract::{ALLOWED_FLAGS, Argument, ElevatedRun, OsRefusalKind, RepoId, TrustedTool};
 
 fn run(tool: &str, flags: &[&'static str]) -> Result<ElevatedRun, fs_os_contract::OsRefusal> {
     let tool = TrustedTool::made_up_for_kit(Path::new(tool));

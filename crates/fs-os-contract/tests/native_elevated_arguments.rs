@@ -9,9 +9,9 @@ use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::Path;
 
+use fs_core_value::{CheckedName as _, PackageName};
 use fs_os_contract::kit::{Bench, bench_folder};
 use fs_os_contract::{Anchor, Argument, ElevatedRun, OsRefusalKind, PrivatePath, TrustedTool};
-use fs_core_value::{CheckedName as _, PackageName};
 
 /// The private place of a test: a fresh folder below the test binary (never below /tmp), its path a real path.
 fn place() -> (Bench, Anchor) {

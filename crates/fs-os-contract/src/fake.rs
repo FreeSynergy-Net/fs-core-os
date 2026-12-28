@@ -135,7 +135,10 @@ pub fn link_pair() -> Answer<(Link, Link)> {
     {
         let (one, two) = std::os::unix::net::UnixStream::pair()
             .map_err(|_| Refusal::Refused(RefusedReason::Unlookable))?;
-        Ok((Link::new(Box::new(FakeLink(one))), Link::new(Box::new(FakeLink(two)))))
+        Ok((
+            Link::new(Box::new(FakeLink(one))),
+            Link::new(Box::new(FakeLink(two))),
+        ))
     }
     #[cfg(not(unix))]
     {

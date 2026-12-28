@@ -7,10 +7,10 @@ mod pretend;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
+use fs_core_value::{CheckedName as _, PackageName, Version};
 use fs_os_contract::Staged;
 use fs_os_contract::kit::Agreeing;
 use fs_os_contract::{Native, Order, OsRefusal, Presence};
-use fs_core_value::{CheckedName as _, PackageName, Version};
 pub use pretend::Pretend;
 
 /// The host's privilege: the person always agrees; nothing runs (the pretended kinds never use their handle).

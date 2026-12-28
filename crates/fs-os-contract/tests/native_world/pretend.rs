@@ -4,11 +4,11 @@
 use std::ffi::OsStr;
 use std::sync::{Arc, Mutex};
 
+use fs_core_value::CheckedName as _;
+use fs_core_value::{PackageName, Version};
 use fs_os_contract::{
     OsRefusal, PackageSystem, PackageSystemName, Prepared, Presence, RootRun, Together,
 };
-use fs_core_value::CheckedName as _;
-use fs_core_value::{PackageName, Version};
 
 use super::World;
 

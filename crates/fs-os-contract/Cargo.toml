@@ -1,0 +1,28 @@
+[package]
+name = "fs-os-contract"
+description = "The platform-free contract of the operating-system families: the parts, the node, the values they answer with and the stand-ins that answer every part away"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+readme = "README.md"
+
+[dependencies]
+fs-core-time = { version = "0.4.0", registry = "freesynergy" }
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
+# The SHA-256 of the staged bytes (`Staged::new` computes it itself).
+sha2 = "0.11"
+
+# The kit of the package kinds (src/kit) exists only behind the rustc cfg `fs_os_fake`; its crate is needed only then.
+[target.'cfg(fs_os_fake)'.dependencies]
+tempfile = "3"
+rustix = { version = "1", features = ["fs"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints.rust]
+# The dev-only fakes sit behind the rustc cfg `fs_os_fake`, which only a test run sets (RUSTFLAGS), never a Cargo.toml of a dependent.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fs_os_fake)'] }

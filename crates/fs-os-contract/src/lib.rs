@@ -52,6 +52,10 @@ pub use parts::{
     PrivateFolder, PrivateFolderPart, PrivilegePart, ProcessImagePart, ProcessesPart, SYSTEM_DATA,
     ToolIdentity, TrustedPathPart, TrustedProgramPart, TrustedTool,
 };
+pub use parts::{
+    CONSENT_LIFETIME, ConsentKind, ConsentProof, ConsentRequest, MAX_PIXELS, Pixels, ScreenId,
+    ScreenPart, ScreenPicture, ScreenTarget, ScreenWays, Spent, TakeId, WindowFacts, WindowId,
+};
 pub use peer_facts::PeerFacts;
 pub use web_node::WebNode;
 pub use windows_node::WindowsNode;

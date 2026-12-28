@@ -12,6 +12,9 @@ mod identity;
 mod module_folder;
 mod open;
 mod programs;
+mod screen;
+mod screen_proof;
+mod screen_values;
 
 pub use files::{
     FileHandlePart, Install, Judged, KeyFilePart, PACKAGED_MODULES, PathFloor, PathTarget,
@@ -23,4 +26,10 @@ pub use open::{LinkKind, LinkPart, PackageSystemPart, PlacesPart, ProcessesPart}
 pub use programs::{
     ElevatedCommand, PLAN_ID_DOMAIN, PlanId, PrivilegePart, ToolIdentity, TrustedProgramPart,
     TrustedTool,
+};
+pub use screen::{ConsentRequest, ScreenPart, ScreenPicture};
+pub use screen_proof::{CONSENT_LIFETIME, ConsentProof, Spent};
+pub use screen_values::{
+    ConsentKind, MAX_PIXELS, Pixels, ScreenId, ScreenTarget, ScreenWays, TakeId, WindowFacts,
+    WindowId,
 };

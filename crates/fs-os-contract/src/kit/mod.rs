@@ -10,12 +10,14 @@
 
 mod elevation;
 mod fake_package;
+mod fake_screen;
 mod folder;
 mod rows_package;
 mod staged;
 
 pub use elevation::{Agreeing, Ran};
 pub use fake_package::FakePackageSystem;
+pub use fake_screen::{FakeScreen, Window};
 pub use folder::{Bench, bench_folder};
 pub use rows_package::{
     check_package_origin, check_package_system, check_package_work, check_prepared_drop,

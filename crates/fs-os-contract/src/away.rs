@@ -24,6 +24,8 @@ pub enum AwayReason {
     NotInThisFamily,
     /// The family has no secret random source.
     NoRandomSource,
+    /// The family has no way to grab a window or a screen.
+    NoScreen,
 }
 
 impl AwayReason {
@@ -39,6 +41,7 @@ impl AwayReason {
             Self::UnknownDistro => "unknown-distro",
             Self::NotInThisFamily => "not-in-this-family",
             Self::NoRandomSource => "no-random-source",
+            Self::NoScreen => "no-screen",
         }
     }
 }
@@ -69,6 +72,16 @@ pub enum RefusedReason {
     NotTrusted,
     /// The file is already there: a key is created, never overwritten.
     AlreadyThere,
+    /// The consent proof is older than its bound or from another boot.
+    Expired,
+    /// The consent proof was made for another take.
+    WrongTake,
+    /// The window is minimized: it has no pixels.
+    Minimized,
+    /// Another window lies over it and the way cannot read its own buffer.
+    Covered,
+    /// Own-window consent names a window of another process.
+    NotOurWindow,
 }
 
 impl RefusedReason {
@@ -87,6 +100,11 @@ impl RefusedReason {
             Self::TooLarge => "too-large",
             Self::NotTrusted => "not-trusted",
             Self::AlreadyThere => "already-there",
+            Self::Expired => "expired",
+            Self::WrongTake => "wrong-take",
+            Self::Minimized => "minimized",
+            Self::Covered => "covered",
+            Self::NotOurWindow => "not-our-window",
         }
     }
 }

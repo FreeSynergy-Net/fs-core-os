@@ -9,14 +9,16 @@
 
 mod files;
 mod identity;
+mod module_folder;
 mod open;
 mod programs;
 
 pub use files::{
-    FileHandlePart, Install, Judged, KeyFilePart, ModuleFolder, ModuleFolderPart, PACKAGED_MODULES,
-    PathFloor, PathTarget, PrivateFolder, PrivateFolderPart, SYSTEM_DATA, TrustedPathPart,
+    FileHandlePart, Install, Judged, KeyFilePart, PACKAGED_MODULES, PathFloor, PathTarget,
+    PrivateFolder, PrivateFolderPart, SYSTEM_DATA, TrustedPathPart,
 };
 pub use identity::{BootClockPart, Duplex, ImageIdentity, Link, PeerPart, ProcessImagePart};
+pub use module_folder::{ModuleFolder, ModuleFolderPart};
 pub use open::{LinkKind, LinkPart, PackageSystemPart, PlacesPart, ProcessesPart};
 pub use programs::{
     ElevatedCommand, PLAN_ID_DOMAIN, PlanId, PrivilegePart, ToolIdentity, TrustedProgramPart,

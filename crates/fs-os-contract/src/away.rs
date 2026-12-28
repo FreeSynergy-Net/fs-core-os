@@ -82,6 +82,8 @@ pub enum RefusedReason {
     Covered,
     /// Own-window consent names a window of another process.
     NotOurWindow,
+    /// The consent kind does not fit the target (own-window consent on a whole screen).
+    WrongTarget,
 }
 
 impl RefusedReason {
@@ -105,6 +107,7 @@ impl RefusedReason {
             Self::Minimized => "minimized",
             Self::Covered => "covered",
             Self::NotOurWindow => "not-our-window",
+            Self::WrongTarget => "wrong-target",
         }
     }
 }

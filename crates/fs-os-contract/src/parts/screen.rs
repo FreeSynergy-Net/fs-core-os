@@ -69,11 +69,12 @@ pub trait ScreenPart: Sealed {
         away(AwayReason::NoScreen)
     }
 
-    /// Asks the person (our prompt or the system's dialog) and makes the proof; the only place a proof is made.
+    /// Asks the person (our prompt or the system's dialog) and answers only WHICH consent was given; the contract makes the proof from it
+    /// (see [`ask_consent`]), so a family never holds a way to make a proof by itself.
     ///
     /// # Errors
     /// `Away` without a way, `Refused(not-trusted)` when the person says no.
-    fn ask_consent(&self, _request: ConsentRequest) -> Answer<ConsentProof> {
+    fn consent_of(&self, _request: &ConsentRequest) -> Answer<ConsentKind> {
         away(AwayReason::NoScreen)
     }
 
@@ -85,47 +86,88 @@ pub trait ScreenPart: Sealed {
         away(AwayReason::NoScreen)
     }
 
-    /// The pixels of the one target a spent proof names. Called by `grab` only.
+    /// The pixels of the one target a spent proof names. Called by [`grab`] only. The family re-reads the window right here (the id may be
+    /// reused, a new cover may have come between the two looks of `grab`) and refuses what no longer holds.
     ///
     /// # Errors
     /// `Away` without a way, a refusal the way names.
     fn pixels_of(&self, _spent: &Spent) -> Answer<Pixels> {
         away(AwayReason::NoScreen)
     }
+}
 
-    /// Spends the proof and grabs: no pixels without a proof, none for another take, none after the bound, none of a window that is not
-    /// ours under own-window consent, minimized, or covered where the way cannot read the window's own buffer.
-    ///
-    /// # Errors
-    /// The refusal of the first failing check, `Away` without a way.
-    fn grab(&self, proof: ConsentProof, take: &TakeId) -> Answer<ScreenPicture> {
-        let ways = self.ways()?;
-        let target = proof.target();
-        let offered = match target {
-            ScreenTarget::Window(_) => ways.window,
-            ScreenTarget::Screen(_) => ways.screen,
-        };
-        if !offered {
-            return away(AwayReason::NoScreen);
-        }
-        let spent = proof.spend(take, &self.now()?).map_err(Refusal::Refused)?;
-        if let ScreenTarget::Window(window) = target {
-            let facts = self.window_facts(window)?;
-            if spent.kind() == ConsentKind::OwnWindow && facts.owner != WindowOwner::Ours {
-                return Err(Refusal::Refused(RefusedReason::NotOurWindow));
-            }
-            if facts.view == WindowView::Minimized {
-                return Err(Refusal::Refused(RefusedReason::Minimized));
-            }
-            if facts.view == WindowView::Covered && facts.grab != WindowGrab::OwnBuffer {
-                return Err(Refusal::Refused(RefusedReason::Covered));
-            }
-        }
-        let pixels = self.pixels_of(&spent)?;
-        Ok(ScreenPicture {
-            pixels,
-            target: spent.target(),
-            consent: spent.kind(),
-        })
+/// Asks the person through the family and makes the proof: the only place a proof is made, so no family and no other crate can mint one.
+///
+/// # Errors
+/// `Away` without a way, `Refused(not-trusted)` when the person says no, `Refused(wrong-target)` for an own-window consent on a screen.
+pub fn ask_consent(
+    part: &(impl ScreenPart + ?Sized),
+    request: &ConsentRequest,
+) -> Answer<ConsentProof> {
+    offered(part.ways()?, request.target)?;
+    let kind = part.consent_of(request)?;
+    if kind == ConsentKind::OwnWindow && matches!(request.target, ScreenTarget::Screen(_)) {
+        return Err(Refusal::Refused(RefusedReason::WrongTarget));
     }
+    Ok(ConsentProof::new(
+        request.target,
+        kind,
+        request.take,
+        part.now()?,
+    ))
+}
+
+fn offered(ways: ScreenWays, target: ScreenTarget) -> Answer<()> {
+    let yes = match target {
+        ScreenTarget::Window(_) => ways.window,
+        ScreenTarget::Screen(_) => ways.screen,
+    };
+    if yes {
+        Ok(())
+    } else {
+        away(AwayReason::NoScreen)
+    }
+}
+
+fn window_holds(part: &(impl ScreenPart + ?Sized), spent: &Spent) -> Answer<()> {
+    let ScreenTarget::Window(window) = spent.target() else {
+        return Ok(());
+    };
+    let facts = part.window_facts(window)?;
+    if spent.kind() == ConsentKind::OwnWindow && facts.owner != WindowOwner::Ours {
+        return Err(Refusal::Refused(RefusedReason::NotOurWindow));
+    }
+    if facts.view == WindowView::Minimized {
+        return Err(Refusal::Refused(RefusedReason::Minimized));
+    }
+    if facts.view == WindowView::Covered && facts.grab != WindowGrab::OwnBuffer {
+        return Err(Refusal::Refused(RefusedReason::Covered));
+    }
+    Ok(())
+}
+
+/// Spends the proof and grabs: no pixels without a proof, none for another take, none after the bound (read on the family's own clock),
+/// none of a window that is not ours under own-window consent, minimized, or covered where the way cannot read the window's own buffer.
+/// The window is looked at before and again after the pixels. This is a function of the contract, not a method: a family cannot override it.
+///
+/// # Errors
+/// The refusal of the first failing check, `Away` without a way.
+pub fn grab(
+    part: &(impl ScreenPart + ?Sized),
+    proof: ConsentProof,
+    take: &TakeId,
+) -> Answer<ScreenPicture> {
+    offered(part.ways()?, proof.target())?;
+    let spent = proof.spend(take, &part.now()?).map_err(Refusal::Refused)?;
+    if spent.kind() == ConsentKind::OwnWindow && matches!(spent.target(), ScreenTarget::Screen(_)) {
+        return Err(Refusal::Refused(RefusedReason::WrongTarget));
+    }
+    window_holds(part, &spent)?;
+    let pixels = part.pixels_of(&spent)?;
+    window_holds(part, &spent)?;
+    Ok(ScreenPicture {
+        pixels,
+        target: spent.target(),
+        consent: spent.kind(),
+    })
 }

@@ -27,7 +27,7 @@ pub use programs::{
     ElevatedCommand, PLAN_ID_DOMAIN, PlanId, PrivilegePart, ToolIdentity, TrustedProgramPart,
     TrustedTool,
 };
-pub use screen::{ConsentRequest, ScreenPart, ScreenPicture};
+pub use screen::{ConsentRequest, ScreenPart, ScreenPicture, ask_consent, grab};
 pub use screen_proof::{CONSENT_LIFETIME, ConsentProof, Spent};
 pub use screen_values::{
     ConsentKind, MAX_PIXELS, Pixels, ScreenId, ScreenTarget, ScreenWays, TakeId, WindowFacts,

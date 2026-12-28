@@ -10,8 +10,8 @@ use fs_core_time::{BootId, Ticks};
 
 use crate::away::{Answer, Refusal, RefusedReason};
 use crate::parts::{
-    ConsentKind, ConsentProof, ConsentRequest, Pixels, ScreenPart, ScreenTarget, ScreenWays, Spent,
-    WindowFacts, WindowId,
+    ConsentKind, ConsentRequest, Pixels, ScreenPart, ScreenTarget, ScreenWays, Spent, WindowFacts,
+    WindowId,
 };
 use crate::sealed::Sealed;
 
@@ -99,18 +99,13 @@ impl ScreenPart for FakeScreen {
         Ok((self.boot.clone(), self.clock.get()))
     }
 
-    fn ask_consent(&self, request: ConsentRequest) -> Answer<ConsentProof> {
-        self.ways?;
+    fn consent_of(&self, _request: &ConsentRequest) -> Answer<ConsentKind> {
         self.asked.set(self.asked.get() + 1);
-        if !self.person_agrees {
-            return Err(Refusal::Refused(RefusedReason::NotTrusted));
+        if self.person_agrees {
+            Ok(self.kind)
+        } else {
+            Err(Refusal::Refused(RefusedReason::NotTrusted))
         }
-        Ok(ConsentProof::new(
-            request.target,
-            self.kind,
-            request.take,
-            self.now()?,
-        ))
     }
 
     fn window_facts(&self, window: WindowId) -> Answer<WindowFacts> {

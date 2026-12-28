@@ -9,7 +9,8 @@ use std::time::Duration;
 use fs_os_contract::kit::{FakeScreen, Window};
 use fs_os_contract::{
     AwayReason, CONSENT_LIFETIME, ConsentKind, ConsentRequest, OsNode as _, Refusal, RootNode,
-    ScreenId, ScreenPart, ScreenTarget, ScreenWays, TakeId, WindowFacts, WindowId,
+    ScreenId, ScreenPart, ScreenTarget, ScreenWays, TakeId, WindowFacts, WindowGrab, WindowId,
+    WindowOwner, WindowView, ask_consent, grab,
 };
 
 use WindowGrab::{OwnBuffer, Region};
@@ -50,8 +51,8 @@ fn code<T: std::fmt::Debug>(answer: Result<T, Refusal>) -> &'static str {
 #[test]
 fn a_proof_for_one_window_grabs_that_window_and_carries_the_consent_kind() {
     let part = screen();
-    let proof = part.ask_consent(request(window_target(1))).expect("proof");
-    let picture = part.grab(proof, &TAKE).expect("picture");
+    let proof = ask_consent(&part, &request(window_target(1))).expect("proof");
+    let picture = grab(&part, proof, &TAKE).expect("picture");
     assert_eq!(picture.target(), window_target(1));
     assert_eq!(picture.consent(), ConsentKind::OurPrompt);
     assert_eq!(picture.pixels().rgba().len(), 16);
@@ -64,7 +65,7 @@ fn the_root_and_the_family_without_a_way_are_away_so_the_take_is_absent() {
     let none = FakeScreen::new(Err(Refusal::Away(AwayReason::NoScreen)));
     assert!(none.ways().expect_err("away").is_away());
     assert_eq!(
-        code(none.ask_consent(request(window_target(1)))),
+        code(ask_consent(&none, &request(window_target(1)))),
         "no-screen"
     );
 }
@@ -72,18 +73,16 @@ fn the_root_and_the_family_without_a_way_are_away_so_the_take_is_absent() {
 #[test]
 fn a_proof_for_window_a_never_grabs_window_b_or_the_screen() {
     let part = screen();
-    let other = part.ask_consent(request(window_target(2))).expect("proof");
-    let picture = part.grab(other, &TAKE).expect("picture");
+    let other = ask_consent(&part, &request(window_target(2))).expect("proof");
+    let picture = grab(&part, other, &TAKE).expect("picture");
     assert_eq!(
         picture.target(),
         window_target(2),
         "the proof names its own target"
     );
-    let whole = part
-        .ask_consent(request(ScreenTarget::Screen(ScreenId(0))))
-        .expect("proof");
+    let whole = ask_consent(&part, &request(ScreenTarget::Screen(ScreenId(0)))).expect("proof");
     assert_eq!(
-        part.grab(whole, &TAKE).expect("picture").target(),
+        grab(&part, whole, &TAKE).expect("picture").target(),
         ScreenTarget::Screen(ScreenId(0))
     );
 }
@@ -91,20 +90,20 @@ fn a_proof_for_window_a_never_grabs_window_b_or_the_screen() {
 #[test]
 fn a_proof_of_one_take_is_refused_for_another_run() {
     let part = screen();
-    let proof = part.ask_consent(request(window_target(1))).expect("proof");
-    assert_eq!(code(part.grab(proof, &OTHER_TAKE)), "wrong-take");
+    let proof = ask_consent(&part, &request(window_target(1))).expect("proof");
+    assert_eq!(code(grab(&part, proof, &OTHER_TAKE)), "wrong-take");
 }
 
 #[test]
 fn a_proof_expires_after_the_fixed_bound() {
     let part = screen();
-    let late = part.ask_consent(request(window_target(1))).expect("proof");
+    let late = ask_consent(&part, &request(window_target(1))).expect("proof");
     part.advance(CONSENT_LIFETIME + Duration::from_secs(1));
-    assert_eq!(code(part.grab(late, &TAKE)), "expired");
-    let in_time = part.ask_consent(request(window_target(1))).expect("proof");
+    assert_eq!(code(grab(&part, late, &TAKE)), "expired");
+    let in_time = ask_consent(&part, &request(window_target(1))).expect("proof");
     part.advance(CONSENT_LIFETIME);
     assert!(
-        part.grab(in_time, &TAKE).is_ok(),
+        grab(&part, in_time, &TAKE).is_ok(),
         "at the bound it still holds"
     );
 }
@@ -113,20 +112,12 @@ fn a_proof_expires_after_the_fixed_bound() {
 fn the_person_saying_no_makes_no_proof_and_every_take_asks_again() {
     let part = screen().person_refuses();
     assert_eq!(
-        code(part.ask_consent(request(window_target(1)))),
+        code(ask_consent(&part, &request(window_target(1)))),
         "not-trusted"
     );
     let agreeing = screen();
-    drop(
-        agreeing
-            .ask_consent(request(window_target(1)))
-            .expect("proof"),
-    );
-    drop(
-        agreeing
-            .ask_consent(request(window_target(1)))
-            .expect("proof"),
-    );
+    drop(ask_consent(&agreeing, &request(window_target(1))).expect("proof"));
+    drop(ask_consent(&agreeing, &request(window_target(1))).expect("proof"));
     assert_eq!(agreeing.asked(), 2, "a proof is never remembered");
 }
 
@@ -139,13 +130,11 @@ fn a_window_that_cannot_be_grabbed_honestly_is_refused() {
         (4, "covered"),
         (99, "gone"),
     ] {
-        let proof = part.ask_consent(request(window_target(id))).expect("proof");
-        assert_eq!(code(part.grab(proof, &TAKE)), expected, "window {id}");
+        let proof = ask_consent(&part, &request(window_target(id))).expect("proof");
+        assert_eq!(code(grab(&part, proof, &TAKE)), expected, "window {id}");
     }
-    let proof = part.ask_consent(request(window_target(5))).expect("proof");
-    let picture = part
-        .grab(proof, &TAKE)
-        .expect("a covered window with its own buffer");
+    let proof = ask_consent(&part, &request(window_target(5))).expect("proof");
+    let picture = grab(&part, proof, &TAKE).expect("a covered window with its own buffer");
     assert_eq!(picture.consent(), ConsentKind::OwnWindow);
 }
 
@@ -153,10 +142,8 @@ fn a_window_that_cannot_be_grabbed_honestly_is_refused() {
 fn a_way_that_grabs_windows_only_refuses_a_whole_screen() {
     let part = FakeScreen::new(Ok(ScreenWays::new(true, false)))
         .with_window(1, window(Ours, Clear, OwnBuffer));
-    let whole = part
-        .ask_consent(request(ScreenTarget::Screen(ScreenId(0))))
-        .expect("proof");
-    assert_eq!(code(part.grab(whole, &TAKE)), "no-screen");
+    let whole = ask_consent(&part, &request(ScreenTarget::Screen(ScreenId(0)))).expect("proof");
+    assert_eq!(code(grab(&part, whole, &TAKE)), "no-screen");
 }
 
 #[test]
@@ -175,4 +162,43 @@ fn pixels_are_bounded_and_their_length_fits_their_size() {
         Pixels::new(too_wide, 1, vec![]).expect_err("large").code(),
         "too-large"
     );
+}
+
+#[test]
+fn own_window_consent_never_grabs_a_whole_screen() {
+    let part = screen().with_kind(ConsentKind::OwnWindow);
+    let answer = ask_consent(&part, &request(ScreenTarget::Screen(ScreenId(0))));
+    assert_eq!(code(answer), "wrong-target");
+}
+
+/// A family that tries to hand out whatever it likes: the procedure is not its to change, so every check still holds.
+struct Greedy(FakeScreen);
+
+impl fs_os_contract::sealed::Sealed for Greedy {}
+
+impl ScreenPart for Greedy {
+    fn ways(&self) -> Result<ScreenWays, Refusal> {
+        self.0.ways()
+    }
+    fn now(&self) -> Result<(fs_core_time::BootId, fs_core_time::Ticks), Refusal> {
+        self.0.now()
+    }
+    fn consent_of(&self, request: &ConsentRequest) -> Result<ConsentKind, Refusal> {
+        self.0.consent_of(request)
+    }
+    fn window_facts(&self, window: WindowId) -> Result<WindowFacts, Refusal> {
+        self.0.window_facts(window)
+    }
+    fn pixels_of(&self, spent: &fs_os_contract::Spent) -> Result<fs_os_contract::Pixels, Refusal> {
+        self.0.pixels_of(spent)
+    }
+}
+
+#[test]
+fn a_family_cannot_skip_the_checks_of_the_procedure() {
+    let part = Greedy(screen());
+    let proof = ask_consent(&part, &request(window_target(1))).expect("proof");
+    assert_eq!(code(grab(&part, proof, &OTHER_TAKE)), "wrong-take");
+    let minimized = ask_consent(&part, &request(window_target(3))).expect("proof");
+    assert_eq!(code(grab(&part, minimized, &TAKE)), "minimized");
 }

@@ -55,7 +55,7 @@ pub use parts::{
 pub use parts::{
     CONSENT_LIFETIME, ConsentKind, ConsentProof, ConsentRequest, MAX_PIXELS, Pixels, ScreenId,
     ScreenPart, ScreenPicture, ScreenTarget, ScreenWays, Spent, TakeId, WindowFacts, WindowGrab,
-    WindowId, WindowOwner, WindowView,
+    WindowId, WindowOwner, WindowView, ask_consent, grab,
 };
 pub use peer_facts::PeerFacts;
 pub use web_node::WebNode;

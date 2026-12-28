@@ -1,7 +1,6 @@
 //! The consent proof: the only way to pixels.
 //!
-//! Pattern: Capability token (typestate) - made only by the consent part of a family (`ConsentProof::new` is hidden, a checked rule like the other hidden
-//! constructors), names ONE target, ONE take and the consent kind, expires after a fixed short bound, is not `Clone`, not `Copy`, not
+//! Pattern: Capability token (typestate) - made only by `ask_consent` of the contract (`ConsentProof::new` is crate-private: a `compile_fail` row proves it), names ONE target, ONE take and the consent kind, expires after a fixed short bound, is not `Clone`, not `Copy`, not
 //! serializable and is CONSUMED by the grab, so a replay or a hand-over to another run cannot happen.
 
 use std::time::Duration;
@@ -52,8 +51,18 @@ impl Spent {
 }
 
 impl ConsentProof {
-    #[doc(hidden)]
-    pub fn new(
+    /// Made by [`ask_consent`](super::ask_consent) only; a crate outside this one cannot make a proof:
+    /// ```compile_fail,E0624
+    /// fn forge(now: (fs_core_time::BootId, fs_core_time::Ticks)) -> fs_os_contract::ConsentProof {
+    ///     fs_os_contract::ConsentProof::new(
+    ///         fs_os_contract::ScreenTarget::Screen(fs_os_contract::ScreenId(0)),
+    ///         fs_os_contract::ConsentKind::OurPrompt,
+    ///         fs_os_contract::TakeId([0; 16]),
+    ///         now,
+    ///     )
+    /// }
+    /// ```
+    pub(crate) fn new(
         target: ScreenTarget,
         kind: ConsentKind,
         take: TakeId,

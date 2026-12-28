@@ -14,3 +14,10 @@ lto = "thin"
 # The registry of our crates (fs-release docs/crate-index.md): the one index string, the same everywhere.
 [registries.freesynergy]
 index = "https://github.com/FreeSynergy-Net/fs-crates"
+
+# LOCAL aid, not committed
+[patch.freesynergy]
+fs-core-value = { path = "/srv/FreeSynergy/.scratch/c6/reg-package/crates/fs-core-value" }
+fs-core-code = { path = "/srv/FreeSynergy/.scratch/c6/reg-package/crates/fs-core-code" }
+fs-core-command = { path = "/srv/FreeSynergy/.scratch/c6/reg-package/crates/fs-core-command" }
+fs-core-time = { path = "/srv/FreeSynergy/.scratch/c6/reg-package/crates/fs-core-time" }

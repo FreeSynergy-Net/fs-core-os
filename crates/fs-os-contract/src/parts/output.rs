@@ -52,7 +52,8 @@ impl OutputFolder {
         self.sink.write_file(relative, bytes)
     }
 
-    /// Keeps what was written: a folder that is dropped without `finish` removes everything it wrote, so a refused build leaves nothing.
+    /// Keeps what was written: a folder that is dropped without `finish` removes everything it wrote (and only that), so a refused build
+    /// leaves nothing. Durability: every file is flushed to disk when it is written; the folder entries themselves are not flushed (a card).
     pub fn finish(self) {
         self.sink.finish();
     }

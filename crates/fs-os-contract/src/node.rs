@@ -10,6 +10,7 @@ use crate::parts::{
     PeerPart, PlacesPart, PrivateFolderPart, PrivilegePart, ProcessImagePart, ProcessesPart,
     ScreenPart, SealedStartPart, TrustedPathPart, TrustedProgramPart,
 };
+use crate::parts::OutputFolderPart;
 use crate::sealed::Sealed;
 
 /// The whole of an OS as the parts a family answers.
@@ -58,6 +59,8 @@ pub trait OsNode: Sealed {
     fn sealed_start(&self) -> &dyn SealedStartPart {
         &RootNode
     }
+    /// The output-folder part.
+    fn output_folder(&self) -> &dyn OutputFolderPart;
 }
 
 /// The root: every part is away until a family gives it.
@@ -85,6 +88,7 @@ impl ProcessesPart for RootNode {
 impl PackageSystemPart for RootNode {}
 impl ScreenPart for RootNode {}
 impl SealedStartPart for RootNode {}
+impl OutputFolderPart for RootNode {}
 
 impl OsNode for RootNode {
     fn name(&self) -> &'static str {
@@ -132,6 +136,9 @@ impl OsNode for RootNode {
     fn package_system(&self) -> &dyn PackageSystemPart {
         self
     }
+    fn output_folder(&self) -> &dyn OutputFolderPart {
+        self
+    }
 }
 
 /// Makes a node that implements every part itself an `OsNode` (the accessors are the node itself). Used by the nodes below the root
@@ -154,6 +161,7 @@ macro_rules! own_os_node {
             }
         }
         impl PackageSystemPart for $node {}
+        impl OutputFolderPart for $node {}
         impl OsNode for $node {
             fn name(&self) -> &'static str {
                 $name
@@ -198,6 +206,9 @@ macro_rules! own_os_node {
                 self
             }
             fn package_system(&self) -> &dyn PackageSystemPart {
+                self
+            }
+            fn output_folder(&self) -> &dyn OutputFolderPart {
                 self
             }
         }

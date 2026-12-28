@@ -11,9 +11,9 @@ use crate::away::{Answer, AwayReason, away};
 use crate::handle::{OsBorrowed, OsHandle};
 use crate::node::{OsNode, own_os_node};
 use crate::parts::{
-    BootClockPart, FileHandlePart, KeyFilePart, LinkPart, ModuleFolderPart, PackageSystemPart,
-    PeerPart, PlacesPart, PrivateFolderPart, PrivilegePart, ProcessImagePart, ProcessesPart,
-    TrustedPathPart, TrustedProgramPart,
+    BootClockPart, FileHandlePart, KeyFilePart, LinkPart, ModuleFolderPart, OutputFolderPart,
+    PackageSystemPart, PeerPart, PlacesPart, PrivateFolderPart, PrivilegePart, ProcessImagePart,
+    ProcessesPart, TrustedPathPart, TrustedProgramPart,
 };
 use crate::sealed::Sealed;
 

@@ -95,6 +95,14 @@ pub enum RefusedReason {
     BadRecipe,
     /// The program already runs sealed: a second live run is refused, never replaced.
     Busy,
+    /// The output folder already holds something (nothing is removed).
+    NotEmpty,
+    /// A relative path is not plain names (absolute, `.`, `..`, empty, a NUL, too long).
+    NotAName,
+    /// The relative path is deeper than the part allows.
+    TooDeep,
+    /// The folder or a file cannot be made.
+    Unwritable,
 }
 
 impl RefusedReason {
@@ -123,6 +131,10 @@ impl RefusedReason {
             Self::NotInPackage => "not-in-package",
             Self::BadRecipe => "bad-recipe",
             Self::Busy => "busy",
+            Self::NotEmpty => "not-empty",
+            Self::NotAName => "not-a-name",
+            Self::TooDeep => "too-deep",
+            Self::Unwritable => "unwritable",
         }
     }
 }

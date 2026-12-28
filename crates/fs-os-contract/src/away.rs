@@ -69,6 +69,14 @@ pub enum RefusedReason {
     NotTrusted,
     /// The file is already there: a key is created, never overwritten.
     AlreadyThere,
+    /// The output folder already holds something (nothing is removed).
+    NotEmpty,
+    /// A relative path is not plain names (absolute, `.`, `..`, empty, a NUL, too long).
+    NotAName,
+    /// The relative path is deeper than the part allows.
+    TooDeep,
+    /// The folder or a file cannot be made.
+    Unwritable,
 }
 
 impl RefusedReason {
@@ -87,6 +95,10 @@ impl RefusedReason {
             Self::TooLarge => "too-large",
             Self::NotTrusted => "not-trusted",
             Self::AlreadyThere => "already-there",
+            Self::NotEmpty => "not-empty",
+            Self::NotAName => "not-a-name",
+            Self::TooDeep => "too-deep",
+            Self::Unwritable => "unwritable",
         }
     }
 }

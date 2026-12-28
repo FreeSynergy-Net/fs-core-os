@@ -43,10 +43,11 @@ pub use package_system::{
 };
 pub use parts::{
     BootClockPart, Duplex, ElevatedCommand, FileHandlePart, ImageIdentity, Install, Judged,
-    KeyFilePart, Link, LinkKind, LinkPart, ModuleFolder, ModuleFolderPart, PACKAGED_MODULES,
-    PLAN_ID_DOMAIN, PackageSystemPart, PathFloor, PathTarget, PeerPart, PlacesPart, PlanId,
-    PrivateFolder, PrivateFolderPart, PrivilegePart, ProcessImagePart, ProcessesPart, SYSTEM_DATA,
-    ToolIdentity, TrustedPathPart, TrustedProgramPart, TrustedTool,
+    KeyFilePart, Link, LinkKind, LinkPart, ModuleFolder, ModuleFolderPart, OutputFolder,
+    OutputFolderPart, OutputSink, PACKAGED_MODULES, PLAN_ID_DOMAIN, PackageSystemPart, PassedFile,
+    PathFloor, PathTarget, PeerPart, PlacesPart, PlanId, PrivateFolder, PrivateFolderPart,
+    PrivilegePart, ProcessImagePart, ProcessesPart, SYSTEM_DATA, ToolIdentity, TrustedPathPart,
+    TrustedProgramPart, TrustedTool,
 };
 pub use peer_facts::PeerFacts;
 pub use web_node::WebNode;

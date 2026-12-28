@@ -8,9 +8,9 @@
 use crate::node::OsNode;
 use crate::node::own_os_node;
 use crate::parts::{
-    BootClockPart, FileHandlePart, KeyFilePart, LinkPart, ModuleFolderPart, PackageSystemPart,
-    PeerPart, PlacesPart, PrivateFolderPart, PrivilegePart, ProcessImagePart, ProcessesPart,
-    TrustedPathPart, TrustedProgramPart,
+    BootClockPart, FileHandlePart, KeyFilePart, LinkPart, ModuleFolderPart, OutputFolderPart,
+    PackageSystemPart, PeerPart, PlacesPart, PrivateFolderPart, PrivilegePart, ProcessImagePart,
+    ProcessesPart, TrustedPathPart, TrustedProgramPart,
 };
 use crate::sealed::Sealed;
 

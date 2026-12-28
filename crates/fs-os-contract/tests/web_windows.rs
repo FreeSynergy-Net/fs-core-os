@@ -55,6 +55,15 @@ fn harmony_is_away_in_every_part() {
     assert_eq!(code(HarmonyNode.privilege().can_ask()), "no-elevation");
     assert_eq!(code(HarmonyNode.boot_clock().boot_ticks()), "not-answered");
     assert_eq!(code(HarmonyNode.package_system().systems()), "not-answered");
+    let there = std::path::Path::new("/dev/null");
+    assert_eq!(
+        code(HarmonyNode.output_folder().open_output(there)),
+        "not-answered"
+    );
+    assert_eq!(
+        code(HarmonyNode.output_folder().read_passed_file(there, 10)),
+        "not-answered"
+    );
 }
 
 #[test]

@@ -11,6 +11,7 @@ mod files;
 mod identity;
 mod module_folder;
 mod open;
+mod output;
 mod programs;
 
 pub use files::{
@@ -20,6 +21,7 @@ pub use files::{
 pub use identity::{BootClockPart, Duplex, ImageIdentity, Link, PeerPart, ProcessImagePart};
 pub use module_folder::{ModuleFolder, ModuleFolderPart};
 pub use open::{LinkKind, LinkPart, PackageSystemPart, PlacesPart, ProcessesPart};
+pub use output::{OutputFolder, OutputFolderPart, OutputSink, PassedFile};
 pub use programs::{
     ElevatedCommand, PLAN_ID_DOMAIN, PlanId, PrivilegePart, ToolIdentity, TrustedProgramPart,
     TrustedTool,

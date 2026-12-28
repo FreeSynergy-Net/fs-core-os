@@ -6,9 +6,9 @@
 //! environment variable, a setting or a flag.
 
 use crate::parts::{
-    BootClockPart, FileHandlePart, KeyFilePart, LinkPart, ModuleFolderPart, PackageSystemPart,
-    PeerPart, PlacesPart, PrivateFolderPart, PrivilegePart, ProcessImagePart, ProcessesPart,
-    TrustedPathPart, TrustedProgramPart,
+    BootClockPart, FileHandlePart, KeyFilePart, LinkPart, ModuleFolderPart, OutputFolderPart,
+    PackageSystemPart, PeerPart, PlacesPart, PrivateFolderPart, PrivilegePart, ProcessImagePart,
+    ProcessesPart, TrustedPathPart, TrustedProgramPart,
 };
 use crate::sealed::Sealed;
 
@@ -50,6 +50,8 @@ pub trait OsNode: Sealed {
     fn processes(&self) -> &dyn ProcessesPart;
     /// The package-system part.
     fn package_system(&self) -> &dyn PackageSystemPart;
+    /// The output-folder part.
+    fn output_folder(&self) -> &dyn OutputFolderPart;
 }
 
 /// The root: every part is away until a family gives it.
@@ -71,6 +73,7 @@ impl LinkPart for RootNode {}
 impl PlacesPart for RootNode {}
 impl ProcessesPart for RootNode {}
 impl PackageSystemPart for RootNode {}
+impl OutputFolderPart for RootNode {}
 
 impl OsNode for RootNode {
     fn name(&self) -> &'static str {
@@ -118,6 +121,9 @@ impl OsNode for RootNode {
     fn package_system(&self) -> &dyn PackageSystemPart {
         self
     }
+    fn output_folder(&self) -> &dyn OutputFolderPart {
+        self
+    }
 }
 
 /// Makes a node that implements every part itself an `OsNode` (the accessors are the node itself). Used by the nodes below the root
@@ -136,6 +142,7 @@ macro_rules! own_os_node {
         impl PlacesPart for $node {}
         impl ProcessesPart for $node {}
         impl PackageSystemPart for $node {}
+        impl OutputFolderPart for $node {}
         impl OsNode for $node {
             fn name(&self) -> &'static str {
                 $name
@@ -180,6 +187,9 @@ macro_rules! own_os_node {
                 self
             }
             fn package_system(&self) -> &dyn PackageSystemPart {
+                self
+            }
+            fn output_folder(&self) -> &dyn OutputFolderPart {
                 self
             }
         }

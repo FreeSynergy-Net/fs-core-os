@@ -10,7 +10,7 @@ use std::ffi::OsStr;
 use super::OsRefusal;
 use super::PackageFiles;
 use super::Presence;
-use super::{Launch, Order, Origin, PackageName, RootRun, Version};
+use super::{InstalledList, Launch, Order, Origin, PackageName, Reach, RootRun, Version};
 
 use super::{PackageSystemName, PackageWork};
 
@@ -157,7 +157,7 @@ pub trait PackageSystem: Send + Sync {
         Ok(None)
     }
 
-    /// The state and the origin of every name in ONE question (the batch question of `package.list`). The default asks the
+    /// The state and the origin of every name in ONE question (the batch question of the names asked for). The default asks the
     /// singles in order; a kind that can answer with one call of its package manager overrides it. One entry per name, in order.
     fn facts(&self, names: &[PackageName]) -> Vec<(PackageName, Fact)> {
         names
@@ -167,6 +167,26 @@ pub trait PackageSystem: Send + Sync {
                 (name.clone(), both)
             })
             .collect()
+    }
+
+    /// How much of the installed packages this system lets a program see. Asked without listing. Fail closed: the default is
+    /// [`Reach::Away`] (M2), so a system that has not said never reads as listing anything.
+    fn reach(&self) -> Reach {
+        Reach::Away
+    }
+
+    /// Every package the system has installed, within [`Reach`] (the word `package.list`). Read-only, runs unprivileged and never
+    /// through the helper; the list is bounded and a longer one is refused. A system that answers [`Reach::Away`] answers `Unsupported` here. A
+    /// serving backend bounds the BYTES it reads from the OS before it parses (not only the records), stops reading at
+    /// `MAX_LISTED + 1` records, and puts a time cap on the query, because the output of the OS is untrusted. The default is `Unsupported`.
+    ///
+    /// # Errors
+    /// `Unsupported` (the default), or the system cannot be asked or the list is over the bound.
+    fn list_installed(&self) -> Result<InstalledList, OsRefusal> {
+        Err(OsRefusal::unsupported(
+            "package.list",
+            "this system lists no installed packages",
+        ))
     }
 
     /// How this system installs several files in ONE run; `None`: it cannot.

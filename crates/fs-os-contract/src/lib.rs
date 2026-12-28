@@ -41,6 +41,10 @@ pub use package_system::{
     PrivatePath, Privilege, RepoId, RootRun, RunOutput, SignatureClaim, Staged, SystemVersion,
     TailBuffer, Together, parts_are_plain,
 };
+pub use package_system::{
+    GROUP_KEY_MAX, GroupScheme, InstalledList, InstalledPackage, MAX_GROUPS, MAX_LISTED,
+    OursOnlyReason, PackageGroup, Reach,
+};
 pub use parts::{
     BootClockPart, Duplex, ElevatedCommand, FileHandlePart, ImageIdentity, Install, Judged,
     KeyFilePart, Link, LinkKind, LinkPart, ModuleFolder, ModuleFolderPart, PACKAGED_MODULES,

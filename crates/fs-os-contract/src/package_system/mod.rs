@@ -10,6 +10,7 @@ mod names;
 mod os_refusal;
 mod package_files;
 mod package_launch;
+mod package_list;
 mod package_native;
 mod package_order;
 mod package_origin;
@@ -30,6 +31,10 @@ pub use names::PackageSystemName;
 pub use os_refusal::{OsRefusal, OsRefusalKind};
 pub use package_files::{InstallScope, MAX_FILES, PackageFiles};
 pub use package_launch::Launch;
+pub use package_list::{
+    GROUP_KEY_MAX, GroupScheme, InstalledList, InstalledPackage, MAX_GROUPS, MAX_LISTED,
+    OursOnlyReason, PackageGroup, Reach,
+};
 pub use package_native::Native;
 pub use package_order::Order;
 pub use package_origin::{Fingerprint, KeyId, Origin, RepoId, SignatureClaim};

@@ -13,14 +13,14 @@ use crate::parts::{
 };
 use crate::sealed::Sealed;
 
-/// The whole of an OS as the parts a family answers.
+/// The whole of an OS as the parts a family answers. A node is passed around by the composition root and used from many threads, so it is `Send + Sync`.
 ///
 /// A crate outside `fs-core-os` cannot make a node:
 /// ```compile_fail,E0277
 /// struct Mine;
 /// impl fs_core_os::OsNode for Mine {}
 /// ```
-pub trait OsNode: Sealed {
+pub trait OsNode: Sealed + Send + Sync {
     /// The name of the family node (`os`, `unix`, `linux`, ...).
     fn name(&self) -> &'static str;
     /// The peer part.

@@ -4,7 +4,7 @@
 
 #![cfg(fs_os_fake)]
 
-use std::cell::Cell;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
 use fs_core_os::kit::{FakeScreen, Window};
@@ -40,12 +40,12 @@ enum Script {
 struct Prompt<'a> {
     screen: &'a FakeScreen,
     script: Script,
-    asked: Cell<u32>,
+    asked: AtomicU32,
 }
 
 impl TrustedPrompt for Prompt<'_> {
     fn ask(&self, what: &ConsentRequest) -> Answer<PromptAnswer> {
-        self.asked.set(self.asked.get() + 1);
+        self.asked.fetch_add(1, Ordering::SeqCst);
         let now = self.screen.now()?;
         match self.script {
             Script::Yes => Ok(PromptAnswer::new(true, what, now)),
@@ -105,11 +105,11 @@ fn run(script: Script) -> (Answer<fs_core_os::ConsentProof>, u32) {
         prompt: Prompt {
             screen: &screen,
             script,
-            asked: Cell::new(0),
+            asked: AtomicU32::new(0),
         },
     };
     let answer = ask_consent(&part, &request(1));
-    (answer, part.prompt.asked.get())
+    (answer, part.prompt.asked.load(Ordering::SeqCst))
 }
 
 #[test]

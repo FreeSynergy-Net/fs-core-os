@@ -83,7 +83,7 @@ impl PromptAnswer {
 }
 
 /// The prompt the person answers. The implementation lives in the trusted layer of the host (the compositor, the shell), never in a program.
-pub trait TrustedPrompt {
+pub trait TrustedPrompt: Send + Sync {
     /// Shows `what` to the person and waits for the answer. The text names the asking program as the trusted layer resolves it from the
     /// package identity, never a name the program gives.
     ///

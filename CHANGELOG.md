@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
 - Added (AI-written, Claude Sonnet 5.5): the rows of `package.list` for every package system (`kit::check_package_list`: a system that reaches nothing lists nothing, one that reaches all lists every installed name, one that shows only its own lists only the visible names, the list stays within the bound), and the fake package system reaches and lists (`with_reach`, the mutant `listing_when_away`).
 

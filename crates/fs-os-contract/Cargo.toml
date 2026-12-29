@@ -1,7 +1,7 @@
 [package]
 name = "fs-os-contract"
 description = "The platform-free contract of the operating-system families: the parts, the node, the values they answer with and the stand-ins that answer every part away"
-version = "0.1.0"
+version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true

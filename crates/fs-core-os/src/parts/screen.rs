@@ -6,6 +6,7 @@
 
 use fs_core_time::{BootId, Ticks};
 
+use super::screen_prompt::{TrustedPrompt, agreed_to};
 use super::screen_proof::{ConsentProof, Spent};
 use super::screen_values::{
     ConsentKind, Pixels, ScreenTarget, ScreenWays, TakeId, WindowFacts, WindowGrab, WindowId,
@@ -69,6 +70,13 @@ pub trait ScreenPart: Sealed {
         away(AwayReason::NoScreen)
     }
 
+    /// The trusted prompt of this family, if it has one (Windows: our prompt). When it is `Some`, [`ask_consent`] asks it itself, checks that the
+    /// answer is a fresh "yes" to exactly this request and makes the proof of kind `OurPrompt`; `consent_of` is then not called. The host's
+    /// composition root hands the prompt to the family part; nothing here gives it out again.
+    fn trusted_prompt(&self) -> Option<&dyn TrustedPrompt> {
+        None
+    }
+
     /// Asks the person (our prompt or the system's dialog) and answers only WHICH consent was given; the contract makes the proof from it
     /// (see [`ask_consent`]), so a family never holds a way to make a proof by itself.
     ///
@@ -105,7 +113,12 @@ pub fn ask_consent(
     request: &ConsentRequest,
 ) -> Answer<ConsentProof> {
     offered(part.ways()?, request.target)?;
-    let kind = part.consent_of(request)?;
+    let kind = if let Some(prompt) = part.trusted_prompt() {
+        agreed_to(prompt, request, &part.now()?)?;
+        ConsentKind::OurPrompt
+    } else {
+        part.consent_of(request)?
+    };
     if kind == ConsentKind::OwnWindow && matches!(request.target, ScreenTarget::Screen(_)) {
         return Err(Refusal::Refused(RefusedReason::WrongTarget));
     }

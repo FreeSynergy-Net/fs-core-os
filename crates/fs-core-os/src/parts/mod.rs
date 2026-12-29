@@ -15,6 +15,7 @@ mod open;
 mod output;
 mod programs;
 mod screen;
+mod screen_prompt;
 mod screen_proof;
 mod screen_values;
 mod sealed_order;
@@ -36,6 +37,7 @@ pub use programs::{
     TrustedTool,
 };
 pub use screen::{ConsentRequest, ScreenPart, ScreenPicture, ask_consent, grab};
+pub use screen_prompt::{PROMPT_ANSWER_LIFETIME, PromptAnswer, RequestDigest, TrustedPrompt};
 pub use screen_proof::{CONSENT_LIFETIME, ConsentProof, Spent};
 pub use screen_values::{
     ConsentKind, MAX_PIXELS, Pixels, ScreenId, ScreenTarget, ScreenWays, TakeId, WindowFacts,

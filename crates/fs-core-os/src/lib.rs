@@ -61,6 +61,7 @@ pub use parts::{
     ScreenPart, ScreenPicture, ScreenTarget, ScreenWays, Spent, TakeId, WindowFacts, WindowGrab,
     WindowId, WindowOwner, WindowView, ask_consent, grab,
 };
+pub use parts::{PROMPT_ANSWER_LIFETIME, PromptAnswer, RequestDigest, TrustedPrompt};
 pub use parts::{
     ListenPlace, Listener, Listening, OutputFolder, OutputFolderPart, OutputSink, PassedFile,
 };

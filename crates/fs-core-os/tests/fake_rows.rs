@@ -17,7 +17,10 @@ fn a_scripted_peer_is_another_user_gone_unlookable_or_without_pid() {
         Err(Refusal::Away(fs_core_os::AwayReason::NoSuspendCount)),
     );
     let facts = other_user.peer_of(link.end()).expect("facts");
-    assert_eq!((facts.user.clone(), facts.pid), (UserId::from_unix_uid(4242), 77));
+    assert_eq!(
+        (facts.user.clone(), facts.pid),
+        (UserId::from_unix_uid(4242), 77)
+    );
     assert_eq!(facts.started, started);
     for (answer, code) in [
         (FakeNode::peer_gone(), "gone"),
@@ -55,9 +58,18 @@ fn a_link_pair_carries_bytes_both_ways() {
 fn a_unix_user_and_a_security_identifier_are_never_the_same_user() {
     let sid = UserId::from_sid(&[1, 1, 0, 0, 0, 0, 0, 5, 18, 0, 0, 0]).expect("a sid");
     assert_ne!(sid, UserId::from_unix_uid(0));
-    assert_eq!(sid, UserId::from_sid(&[1, 1, 0, 0, 0, 0, 0, 5, 18, 0, 0, 0]).expect("a sid"));
-    assert!(UserId::from_sid(&[1, 2, 3]).is_none(), "too short for an identifier");
-    assert!(UserId::from_sid(&[0; 69]).is_none(), "too long for an identifier");
+    assert_eq!(
+        sid,
+        UserId::from_sid(&[1, 1, 0, 0, 0, 0, 0, 5, 18, 0, 0, 0]).expect("a sid")
+    );
+    assert!(
+        UserId::from_sid(&[1, 2, 3]).is_none(),
+        "too short for an identifier"
+    );
+    assert!(
+        UserId::from_sid(&[0; 69]).is_none(),
+        "too long for an identifier"
+    );
     assert_eq!(UserId::from_unix_uid(1000).to_text(), "unix:1000");
     assert!(sid.to_text().starts_with("sid:010100"));
     // the fake's same-user rule says no across the kinds

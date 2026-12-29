@@ -39,7 +39,9 @@ impl UserId {
     #[cfg(any(windows, fs_os_fake))]
     #[must_use]
     pub fn from_sid(sid: &[u8]) -> Option<Self> {
-        (8..=SID_MAX).contains(&sid.len()).then(|| Self(Kind::Sid(sid.to_vec())))
+        (8..=SID_MAX)
+            .contains(&sid.len())
+            .then(|| Self(Kind::Sid(sid.to_vec())))
     }
 
     /// A text for a log: `unix:<id>` or `sid:<hex>`. Never to be parsed back.

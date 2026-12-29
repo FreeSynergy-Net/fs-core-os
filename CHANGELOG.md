@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- Added (AI-written, Claude Sonnet 5.5; security class): the listen side of the link: `LinkPart::listen(&ListenPlace) -> Answer<Listener>` (default away), `ListenPlace` (the open private folder and one plain `ProviderName`, never a path from a caller), `Listener` with a bounded `accept(wait)` (a host stops by looking at its own flag between waits and dropping the listener). The family takes the lock before it looks at an old socket, clears only a socket nobody answers on, sets the mode to the owner alone before the first connection, and the drop removes the socket while the lock is held. The rows run on the node (`fs-os-unix-peer`); it replaces the socket way of the retired `fs-os-linux` link module.
+
 Working version, only lightly tested, may change.
 
 - Removed (AI-written, Claude Sonnet 5.5; breaking): the old root family crate `OsRoot` on the frozen `fs-kernel-os` (it was named `fs-os-root`, never released): `RootNode` of this crate is the root family now, and the repo holds this crate only.

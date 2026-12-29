@@ -9,6 +9,7 @@
 
 mod files;
 mod identity;
+mod listen;
 mod module_folder;
 mod open;
 mod output;
@@ -26,6 +27,7 @@ pub use files::{
     PrivateFolder, PrivateFolderPart, SYSTEM_DATA, TrustedPathPart,
 };
 pub use identity::{BootClockPart, Duplex, ImageIdentity, Link, PeerPart, ProcessImagePart};
+pub use listen::{ListenPlace, Listener, Listening};
 pub use module_folder::{ModuleFolder, ModuleFolderPart};
 pub use open::{LinkKind, LinkPart, PackageSystemPart, PlacesPart, ProcessesPart, Running};
 pub use output::{OutputFolder, OutputFolderPart, OutputSink, PassedFile};

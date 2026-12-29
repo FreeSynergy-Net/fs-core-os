@@ -28,6 +28,17 @@ pub trait LinkPart {
     fn kind(&self) -> Answer<LinkKind> {
         away(AwayReason::NotAnswered)
     }
+
+    /// Starts listening below `place`: the family takes the lock that says who owns the name BEFORE it looks at an old socket, removes
+    /// an old socket only when nobody answers on it, binds, sets the mode to the owner alone before the first connection can come,
+    /// and refuses a folder that is not the one that was opened. The default is `Away`.
+    ///
+    /// # Errors
+    /// `Away` where the family has none; `Refused(Busy)` when a live listener owns the name; `Refused(WrongKind)` when something that is
+    /// not a socket is at the name; `Refused(TooLarge)` when the address is too long for the system.
+    fn listen(&self, _place: &super::ListenPlace<'_>) -> Answer<super::Listener> {
+        away(AwayReason::NotAnswered)
+    }
 }
 
 /// The folders of a person.

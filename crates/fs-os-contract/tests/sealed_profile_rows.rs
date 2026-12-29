@@ -56,14 +56,6 @@ fn full() -> FakeSealed {
     FakeSealed::new(Ok(Pieces::FLOOR))
 }
 
-/// No profile folder is left; the lock file of a program stays (it is never removed while a start may take it).
-fn empty(path: &Path) -> bool {
-    std::fs::read_dir(path)
-        .unwrap()
-        .flatten()
-        .all(|entry| entry.file_name().to_string_lossy().ends_with(".lock"))
-}
-
 fn order_run(run: &str) -> SealedOrder {
     SealedOrder {
         run: RunId::parse(run).unwrap(),

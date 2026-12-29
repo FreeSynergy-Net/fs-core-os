@@ -6,8 +6,7 @@
 use std::path::PathBuf;
 
 use fs_os_contract::{
-    AndroidNode, HarmonyNode, InstallScope, OsNode as _, PackageFiles, RootNode, Running, WebNode,
-    WindowsNode,
+    AndroidNode, HarmonyNode, InstallScope, PackageFiles, RootNode, Running, WebNode, WindowsNode,
 };
 
 /// The paths of a list are absolute on every system (a folder of the test run joined with the name), never a Unix literal.

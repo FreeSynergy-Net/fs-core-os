@@ -16,6 +16,7 @@ mod screen;
 mod screen_proof;
 mod screen_values;
 mod sealed_order;
+mod sealed_profile;
 mod sealed_start;
 mod sealed_values;
 
@@ -37,7 +38,8 @@ pub use screen_values::{
     WindowGrab, WindowId, WindowOwner, WindowView,
 };
 pub use sealed_order::{RunId, SealedOrder, SealedPlan};
-pub use sealed_start::{SealedProcess, SealedRun, SealedStartPart, start_sealed, sweep_sealed};
+pub use sealed_profile::sweep_sealed;
+pub use sealed_start::{SealedProcess, SealedRun, SealedStartPart, start_sealed};
 pub use sealed_values::{
     MAX_ARGS, MAX_SAMPLE_BYTES, MAX_SAMPLE_FILES, Network, Piece, Pieces, RecipeArg, SampleFile,
     StartRecipe, TEXT_MAX,

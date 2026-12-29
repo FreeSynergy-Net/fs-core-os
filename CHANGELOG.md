@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-- Added (AI-written, Claude Sonnet 5.5): `START_ENV`, the names of the environment variables an elevation prompt gets (the list the old kernel crate held), so every family hands over the same set.
+- Added (AI-written, Claude Sonnet 5.5): `START_ENV`, the names of the environment variables an elevation prompt gets (LANG, LC_ALL, XDG_RUNTIME_DIR, DISPLAY, WAYLAND_DISPLAY, DBUS_SESSION_BUS_ADDRESS), so every family hands over the same set. `HOME`, `USER` and the three `XDG_*_HOME` names of the old kernel list are dropped on purpose: they must never reach the root side.
 
 - Added (AI-written, Claude Sonnet 5.5; security class): the listen side of the link: `LinkPart::listen(&ListenPlace) -> Answer<Listener>` (default away), `ListenPlace` (the open private folder and one plain `ProviderName`, never a path from a caller), `Listener` with a bounded `accept(wait)` (a host stops by looking at its own flag between waits and dropping the listener). The family takes the lock before it looks at an old socket, clears only a socket nobody answers on, sets the mode to the owner alone before the first connection, and the drop removes the socket while the lock is held. The rows run on the node (`fs-os-unix-peer`); it replaces the socket way of the retired `fs-os-linux` link module.
 

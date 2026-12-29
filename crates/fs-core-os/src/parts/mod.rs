@@ -37,7 +37,9 @@ pub use programs::{
     TrustedTool,
 };
 pub use screen::{ConsentRequest, ScreenPart, ScreenPicture, ask_consent, grab};
-pub use screen_prompt::{PROMPT_ANSWER_LIFETIME, PromptAnswer, RequestDigest, TrustedPrompt};
+pub use screen_prompt::{
+    PROMPT_ANSWER_LIFETIME, PromptAnswer, PromptCall, RequestDigest, TrustedPrompt,
+};
 pub use screen_proof::{CONSENT_LIFETIME, ConsentProof, Spent};
 pub use screen_values::{
     ConsentKind, MAX_PIXELS, Pixels, ScreenId, ScreenTarget, ScreenWays, TakeId, WindowFacts,

@@ -75,7 +75,7 @@ impl ScreenPart for WithPrompt<'_> {
     fn now(&self) -> Answer<(fs_core_time::BootId, fs_core_time::Ticks)> {
         self.screen.now()
     }
-    fn trusted_prompt(&self) -> Option<&dyn TrustedPrompt> {
+    fn trusted_prompt(&self, _call: &fs_core_os::PromptCall) -> Option<&dyn TrustedPrompt> {
         Some(&self.prompt)
     }
     fn consent_of(&self, _request: &ConsentRequest) -> Answer<ConsentKind> {

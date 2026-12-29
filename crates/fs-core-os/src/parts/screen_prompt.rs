@@ -45,6 +45,22 @@ impl RequestDigest {
     }
 }
 
+/// The token `ScreenPart::trusted_prompt` asks for: only this crate can make one, so only `ask_consent` can take the prompt out of a screen
+/// part. A family implements the method (it receives the token and ignores it); no other code that holds a screen part can call it:
+/// ```compile_fail,E0624
+/// fn take(part: &impl fs_core_os::ScreenPart) {
+///     let _ = part.trusted_prompt(&fs_core_os::PromptCall::new());
+/// }
+/// ```
+#[derive(Debug)]
+pub struct PromptCall(());
+
+impl PromptCall {
+    pub(crate) const fn new() -> Self {
+        Self(())
+    }
+}
+
 /// What the person said to ONE request: yes or no, which request it was, and when.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PromptAnswer {
@@ -54,7 +70,8 @@ pub struct PromptAnswer {
 }
 
 impl PromptAnswer {
-    /// An answer to `request`, given at `answered_at` on the family's own clock.
+    /// An answer to `request`, given at `answered_at` on the family's own clock. Public on purpose and harmless: an answer alone makes no proof;
+    /// `ask_consent` reads it only from the prompt the host wired, checks its digest and age, and a program has no path to that prompt.
     #[must_use]
     pub fn new(agreed: bool, request: &ConsentRequest, answered_at: (BootId, Ticks)) -> Self {
         Self {

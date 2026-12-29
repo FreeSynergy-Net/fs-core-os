@@ -5,12 +5,12 @@
 //! made inside this crate, an unknown distro failing closed to the linux node with the program and package parts Away); never by an
 //! environment variable, a setting or a flag.
 
+use crate::parts::OutputFolderPart;
 use crate::parts::{
     BootClockPart, FileHandlePart, KeyFilePart, LinkPart, ModuleFolderPart, PackageSystemPart,
     PeerPart, PlacesPart, PrivateFolderPart, PrivilegePart, ProcessImagePart, ProcessesPart,
     ScreenPart, SealedStartPart, TrustedPathPart, TrustedProgramPart,
 };
-use crate::parts::OutputFolderPart;
 use crate::sealed::Sealed;
 
 /// The whole of an OS as the parts a family answers.

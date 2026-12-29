@@ -29,7 +29,9 @@ pub trait Duplex: Read + Write + Send + Sealed {
     /// The stream's own handle: what the peer part reads.
     fn end(&self) -> OsBorrowed<'_>;
 
-    /// Bounds how long one read may wait; `None` lifts the bound. A bound is a property of the link: it can be changed between two calls
+    /// Bounds how long one read may wait; `None` lifts the bound. The bound is per call, NOT a deadline for a whole message: a peer that
+    /// trickles bytes keeps a `read_exact` alive, so a total deadline is the caller's. After a write has hit its bound the amount sent is
+    /// unknown on every family: the caller drops the link. A bound is a property of the link: it can be changed between two calls
     /// without cloning the stream, and a silent peer ends a read at the bound with a timeout error. Every family implements it
     /// (no default): Unix = a socket timeout, Windows = its pipe way.
     ///

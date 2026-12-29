@@ -77,7 +77,11 @@ impl PrivilegePart for RootNode {}
 impl BootClockPart for RootNode {}
 impl LinkPart for RootNode {}
 impl PlacesPart for RootNode {}
-impl ProcessesPart for RootNode {}
+impl ProcessesPart for RootNode {
+    fn running(&self, _files: &crate::PackageFiles) -> crate::Running {
+        crate::Running::Unknown
+    }
+}
 impl PackageSystemPart for RootNode {}
 impl ScreenPart for RootNode {}
 impl SealedStartPart for RootNode {}
@@ -144,7 +148,11 @@ macro_rules! own_os_node {
         impl ProcessImagePart for $node {}
         impl LinkPart for $node {}
         impl PlacesPart for $node {}
-        impl ProcessesPart for $node {}
+        impl ProcessesPart for $node {
+            fn running(&self, _files: &$crate::PackageFiles) -> $crate::Running {
+                $crate::Running::Unknown
+            }
+        }
         impl PackageSystemPart for $node {}
         impl OsNode for $node {
             fn name(&self) -> &'static str {

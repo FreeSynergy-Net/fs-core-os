@@ -26,7 +26,7 @@ pub use files::{
 };
 pub use identity::{BootClockPart, Duplex, ImageIdentity, Link, PeerPart, ProcessImagePart};
 pub use module_folder::{ModuleFolder, ModuleFolderPart};
-pub use open::{LinkKind, LinkPart, PackageSystemPart, PlacesPart, ProcessesPart};
+pub use open::{LinkKind, LinkPart, PackageSystemPart, PlacesPart, ProcessesPart, Running};
 pub use programs::{
     ElevatedCommand, PLAN_ID_DOMAIN, PlanId, PrivilegePart, ToolIdentity, TrustedProgramPart,
     TrustedTool,

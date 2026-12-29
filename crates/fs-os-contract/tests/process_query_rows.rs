@@ -1,0 +1,46 @@
+//! The rows of the process query: every family without a way answers `Unknown` on purpose (never `No`), also for an empty list and for
+//! a list of files that surely nobody runs. A caller that reads `Unknown` as `No` would let a package be replaced while it runs.
+//!
+//! Pattern: Table of rows over every node of the crate; no cfg is needed.
+
+use std::path::PathBuf;
+
+use fs_os_contract::{
+    AndroidNode, HarmonyNode, InstallScope, OsNode as _, PackageFiles, RootNode, Running, WebNode,
+    WindowsNode,
+};
+
+fn files(paths: &[&str]) -> PackageFiles {
+    PackageFiles::new(
+        paths.iter().map(PathBuf::from).collect(),
+        InstallScope::System,
+    )
+    .unwrap()
+}
+
+#[test]
+fn a_family_without_a_way_says_unknown_never_no() {
+    let some = files(&["/usr/libexec/freesynergy/programs/demo/demo"]);
+    let none = files(&[]);
+    let nodes: [&dyn fs_os_contract::OsNode; 5] = [
+        &RootNode,
+        &AndroidNode,
+        &HarmonyNode,
+        &WebNode,
+        &WindowsNode,
+    ];
+    for node in nodes {
+        assert_eq!(
+            node.processes().running(&some),
+            Running::Unknown,
+            "{}",
+            node.name()
+        );
+        assert_eq!(
+            node.processes().running(&none),
+            Running::Unknown,
+            "{}",
+            node.name()
+        );
+    }
+}

@@ -41,8 +41,29 @@ pub trait PlacesPart {
     }
 }
 
+/// Whether a program of a package runs now.
+///
+/// Fail closed: `Unknown` is NOT `No`. A caller that decides on it (a remove or an update of a package) treats `Unknown` like `Yes`: it
+/// asks or refuses and says why. A family without a way answers `Unknown` on purpose.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Running {
+    /// A process of the person runs one of the files.
+    Yes,
+    /// Every process the family may look at was looked at and none runs one of the files.
+    No,
+    /// Not found out: a process could not be looked at (and no other said `Yes`), the processes cannot be listed, the file list is empty,
+    /// or the family has no way.
+    Unknown,
+}
+
 /// Starting and listing the module services of a person.
 pub trait ProcessesPart {
+    /// Whether a process of the host's OWN OS user runs one of `files` (compared by device and inode where the family can, never by
+    /// a command line or an environment). The family looks at a compiled ceiling of entries; an unreadable entry is skipped; when nothing
+    /// matched and any entry was skipped or the ceiling was reached the answer is [`Running::Unknown`], never `No`. An empty list is
+    /// `Unknown`. NO default body: every family writes its answer (a family without a way writes `Unknown`).
+    fn running(&self, files: &crate::PackageFiles) -> Running;
+
     /// True when the family can start a service as this person.
     ///
     /// # Errors

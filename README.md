@@ -1,14 +1,12 @@
 # fs-os-root
 
-The root operating-system family of FreeSynergy: the object every real family (`fs-os-unix`, `fs-os-linux`, `fs-os-windows`, later `fs-os-bsd`, `fs-os-darwin`, `fs-os-android`) extends. It answers every part of the OS contract (`fs-kernel-os`: privilege, places, processes, activity, confinement, package systems) as *away* with a reason and fits no host, so a machine no family fits is handled loudly and closed, never by a guess.
+The operating-system contract of FreeSynergy, as the crate `fs-os-contract`: the parts a family answers (privilege, places, processes, package systems, link, screen, sealed start, output folder, and more), the `OsNode` every real family (`fs-os-unix`, `fs-os-linux`, `fs-os-windows`, later others) implements, the `RootNode` that answers every part *away* with a reason and fits no host (so a machine no family fits is handled loudly and closed, never by a guess), and the conformance kit (rows a family or a package system passes).
 
-It is the base family, not the composition root: nothing here registers or picks a family; the program that starts a host does that.
-
-This repo holds no OS code: no `cfg`, no system crate (rule R1 of `CUT-os-ladder-wasm`). The OS code lives in the family repos.
+The contract is not the composition root: nothing here registers or picks a family; the program that starts a host does that. This repo holds no OS code: no system calls beyond what a value type needs. The OS code lives in the family repos.
 
 ## Status
 
-0.0.1, working version, only lightly tested: the root family and the kit row K1. The own-files package system (usable on unix and windows) is the next item (see CHECKLIST.md).
+0.1.0, the first release: lightly tested, the kit rows run in CI with the rustc cfg `fs_os_fake`. Open work is in CHECKLIST.md.
 
 ## Part of FreeSynergy
 

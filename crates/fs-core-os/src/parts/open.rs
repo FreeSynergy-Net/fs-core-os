@@ -5,6 +5,7 @@
 
 use std::path::PathBuf;
 
+use super::Link;
 use crate::away::{Answer, AwayReason, away};
 
 /// The kind of local link a family offers.
@@ -37,6 +38,18 @@ pub trait LinkPart {
     /// `Away` where the family has none; `Refused(Busy)` when a live listener owns the name; `Refused(WrongKind)` when something that is
     /// not a socket is at the name; `Refused(TooLarge)` when the address is too long for the system.
     fn listen(&self, _place: &super::ListenPlace<'_>) -> Answer<super::Listener> {
+        away(AwayReason::NotAnswered)
+    }
+
+    /// Connects to the listener below `place` (the other side of [`listen`](Self::listen)): the family opens the same place, connects, and
+    /// checks WHO owns the other end before the first byte is sent or read: Unix by the peer credentials of the connected socket (the owner
+    /// must be this user), Windows by the security identifier in the server's token. A listener of another owner is refused and the
+    /// connection is dropped without a byte. The default is `Away`.
+    ///
+    /// # Errors
+    /// `Away` where the family has none; `Refused(Gone)` when nobody listens at the name; `Refused(NotTrusted)` when the other end is not
+    /// owned by this user; `Refused(WrongKind)` when something that is not a socket is at the name.
+    fn connect(&self, _place: &super::ListenPlace<'_>) -> Answer<Link> {
         away(AwayReason::NotAnswered)
     }
 }

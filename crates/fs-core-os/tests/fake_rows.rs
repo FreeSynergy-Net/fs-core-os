@@ -5,20 +5,19 @@
 #![cfg(all(unix, fs_os_fake))]
 
 use fs_core_os::fake::{FakeNode, link_pair};
-use fs_core_os::{PeerPart as _, Refusal};
-use fs_core_time::Ticks;
+use fs_core_os::{PeerPart as _, ProcessStart, Refusal, UserId};
 use std::io::{Read as _, Write as _};
 
 #[test]
 fn a_scripted_peer_is_another_user_gone_unlookable_or_without_pid() {
     let (link, _other) = link_pair().expect("pair");
-    let started = Ticks::since_boot(std::time::Duration::from_secs(5));
+    let started = ProcessStart::from_raw(500);
     let other_user = FakeNode::new(
-        FakeNode::peer_is(4242, 77, started),
+        FakeNode::peer_is(UserId::from_unix_uid(4242), 77, started),
         Err(Refusal::Away(fs_core_os::AwayReason::NoSuspendCount)),
     );
     let facts = other_user.peer_of(link.end()).expect("facts");
-    assert_eq!((facts.uid, facts.pid), (4242, 77));
+    assert_eq!((facts.user.clone(), facts.pid), (UserId::from_unix_uid(4242), 77));
     assert_eq!(facts.started, started);
     for (answer, code) in [
         (FakeNode::peer_gone(), "gone"),
@@ -50,4 +49,30 @@ fn a_link_pair_carries_bytes_both_ways() {
     let mut buffer = [0_u8; 4];
     two.read_exact(&mut buffer).expect("read");
     assert_eq!(&buffer, b"ping");
+}
+
+#[test]
+fn a_unix_user_and_a_security_identifier_are_never_the_same_user() {
+    let sid = UserId::from_sid(&[1, 1, 0, 0, 0, 0, 0, 5, 18, 0, 0, 0]).expect("a sid");
+    assert_ne!(sid, UserId::from_unix_uid(0));
+    assert_eq!(sid, UserId::from_sid(&[1, 1, 0, 0, 0, 0, 0, 5, 18, 0, 0, 0]).expect("a sid"));
+    assert!(UserId::from_sid(&[1, 2, 3]).is_none(), "too short for an identifier");
+    assert!(UserId::from_sid(&[0; 69]).is_none(), "too long for an identifier");
+    assert_eq!(UserId::from_unix_uid(1000).to_text(), "unix:1000");
+    assert!(sid.to_text().starts_with("sid:010100"));
+    // the fake's same-user rule says no across the kinds
+    let (link, _other) = link_pair().expect("pair");
+    let node = FakeNode::new(
+        FakeNode::peer_is(sid, 5, ProcessStart::from_raw(1)),
+        Err(Refusal::Away(fs_core_os::AwayReason::NoSuspendCount)),
+    )
+    .with_me(UserId::from_unix_uid(0));
+    let facts = node.peer_of(link.end()).expect("facts");
+    assert!(!node.is_same_user(&facts).expect("answer"));
+}
+
+#[test]
+fn a_process_start_is_equal_only_to_the_same_count() {
+    assert_eq!(ProcessStart::from_raw(7), ProcessStart::from_raw(7));
+    assert_ne!(ProcessStart::from_raw(7), ProcessStart::from_raw(8));
 }

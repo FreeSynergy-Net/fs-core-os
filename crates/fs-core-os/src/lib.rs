@@ -69,6 +69,6 @@ pub use parts::{
     SampleFile, SealedOrder, SealedPlan, SealedProcess, SealedRun, SealedStartPart, StartRecipe,
     TEXT_MAX, start_sealed, sweep_sealed,
 };
-pub use peer_facts::PeerFacts;
+pub use peer_facts::{PeerFacts, ProcessStart, UserId};
 pub use web_node::WebNode;
 pub use windows_node::WindowsNode;

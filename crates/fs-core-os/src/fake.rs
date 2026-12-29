@@ -11,7 +11,7 @@ compile_error!(
     "fs_os_fake is a test cfg: a release build must never hold the fakes of the sealed parts"
 );
 
-use crate::peer_facts::PeerFacts;
+use crate::peer_facts::{PeerFacts, ProcessStart, UserId};
 use fs_core_time::{BootId, Ticks};
 
 #[cfg(not(unix))]
@@ -26,19 +26,23 @@ use crate::sealed::Sealed;
 pub struct FakeNode {
     peer: Answer<PeerFacts>,
     boot: Answer<(BootId, Ticks)>,
-    me: u32,
+    me: UserId,
 }
 
 impl FakeNode {
     /// A node whose peer answers `peer` and whose boot clock answers `boot`.
     #[must_use]
     pub const fn new(peer: Answer<PeerFacts>, boot: Answer<(BootId, Ticks)>) -> Self {
-        Self { peer, boot, me: 0 }
+        Self {
+            peer,
+            boot,
+            me: UserId::from_unix_uid(0),
+        }
     }
 
-    /// The user id this fake process runs as (the same-user rule compares the peer's user id with it).
+    /// The user this fake process runs as (the same-user rule compares the peer's user with it).
     #[must_use]
-    pub const fn with_me(mut self, me: u32) -> Self {
+    pub fn with_me(mut self, me: UserId) -> Self {
         self.me = me;
         self
     }
@@ -47,8 +51,8 @@ impl FakeNode {
     ///
     /// # Errors
     /// The scripted answer itself (a refusal, or the facts for `peer_is`).
-    pub const fn peer_is(uid: u32, pid: u32, started: Ticks) -> Answer<PeerFacts> {
-        Ok(PeerFacts { uid, pid, started })
+    pub const fn peer_is(user: UserId, pid: u32, started: ProcessStart) -> Answer<PeerFacts> {
+        Ok(PeerFacts { user, pid, started })
     }
 
     /// The peer is gone.
@@ -80,11 +84,11 @@ impl Sealed for FakeNode {}
 
 impl PeerPart for FakeNode {
     fn peer_of(&self, _end: OsBorrowed<'_>) -> Answer<PeerFacts> {
-        self.peer
+        self.peer.clone()
     }
 
     fn is_same_user(&self, peer: &PeerFacts) -> Answer<bool> {
-        Ok(peer.uid == self.me)
+        Ok(peer.user == self.me)
     }
 }
 

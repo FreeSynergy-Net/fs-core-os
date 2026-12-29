@@ -20,9 +20,9 @@ fn code<T>(answer: Result<T, Refusal>) -> &'static str {
 
 fn facts() -> PeerFacts {
     PeerFacts {
-        uid: 0,
+        user: fs_core_os::UserId::from_unix_uid(0),
         pid: 1,
-        started: fs_core_time::Ticks::since_boot(std::time::Duration::from_secs(1)),
+        started: fs_core_os::ProcessStart::from_raw(1),
     }
 }
 

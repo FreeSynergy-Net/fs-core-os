@@ -15,7 +15,7 @@ use fs_core_time::{BootId, Ticks};
 use fs_core_value::{CheckedName as _, Digest, PackageName, Version};
 
 /// The `format` word of the file; any other value is refused.
-pub const PLAN_FORMAT: &str = "fs-install-plan/1";
+pub const PLAN_FORMAT: &str = "fs-install-plan/2";
 /// The most bytes of one plan file.
 pub const MAX_PLAN_BYTES: usize = 64 * 1024;
 /// The most steps of one plan.
@@ -361,7 +361,7 @@ mod tests {
 
     fn plan_text(step: &str) -> String {
         format!(
-            "format = \"fs-install-plan/1\"\nnonce = \"000102030405060708090a0b0c0d0e0f\"\nboot = \"boot1\"\nexpires = 600\n\n[[step]]\n{step}"
+            "format = \"fs-install-plan/2\"\nnonce = \"000102030405060708090a0b0c0d0e0f\"\nboot = \"boot1\"\nexpires = 600\n\n[[step]]\n{step}"
         )
     }
 
@@ -419,10 +419,10 @@ mod tests {
 
     #[test]
     fn a_wrong_format_a_duplicate_key_and_no_steps_are_refused() {
-        assert_eq!(refused(&plan_text(INSTALL).replace("plan/1", "plan/2")), PlanRefusal::Format);
+        assert_eq!(refused(&plan_text(INSTALL).replace("plan/2", "plan/1")), PlanRefusal::Format);
         assert_eq!(refused(&plan_text(INSTALL).replace("expires = 600", "expires = 600\nnonce = \"x\"")), PlanRefusal::NotToml);
         assert_eq!(
-            refused("format = \"fs-install-plan/1\"\nnonce = \"000102030405060708090a0b0c0d0e0f\"\nboot = \"b\"\nexpires = 1\n"),
+            refused("format = \"fs-install-plan/2\"\nnonce = \"000102030405060708090a0b0c0d0e0f\"\nboot = \"b\"\nexpires = 1\n"),
             PlanRefusal::NoSteps
         );
     }
@@ -434,7 +434,7 @@ mod tests {
             text.push_str(INSTALL);
             text
         });
-        let head = "format = \"fs-install-plan/1\"\nnonce = \"000102030405060708090a0b0c0d0e0f\"\nboot = \"b\"\nexpires = 1\n";
+        let head = "format = \"fs-install-plan/2\"\nnonce = \"000102030405060708090a0b0c0d0e0f\"\nboot = \"b\"\nexpires = 1\n";
         assert_eq!(refused(&format!("{head}{many}")), PlanRefusal::TooManySteps);
         assert_eq!(InstallPlan::parse(&vec![b' '; MAX_PLAN_BYTES + 1]), Err(PlanRefusal::TooBig));
         assert_eq!(InstallPlan::parse(&[0xff, 0xfe]), Err(PlanRefusal::NotText));

@@ -1,6 +1,6 @@
 //! The handle of an open file or folder, the same name on every family.
 //!
-//! Pattern: Type alias per family - on a Unix family a handle is a file descriptor; on a family without one the type has no value, so
+//! Pattern: Type alias per family - on a Unix family a handle is a file descriptor, on Windows an `OwnedHandle`; on a family without one the type has no value, so
 //! no caller can hold one and a part that needs a handle can never be asked there. The `cfg` lives here, in the OS crate, and nowhere
 //! in core, connector or door.
 
@@ -17,7 +17,20 @@ mod family {
     pub type OsBorrowed<'a> = std::os::fd::BorrowedFd<'a>;
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
+mod family {
+    /// Borrows an owned handle for one call.
+    pub fn borrowed(handle: &OsHandle) -> OsBorrowed<'_> {
+        std::os::windows::io::AsHandle::as_handle(handle)
+    }
+
+    /// An open handle this process owns.
+    pub type OsHandle = std::os::windows::io::OwnedHandle;
+    /// An open handle someone else owns, borrowed for one call.
+    pub type OsBorrowed<'a> = std::os::windows::io::BorrowedHandle<'a>;
+}
+
+#[cfg(not(any(unix, windows)))]
 mod family {
     use std::convert::Infallible;
     use std::marker::PhantomData;

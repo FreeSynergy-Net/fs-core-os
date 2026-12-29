@@ -138,7 +138,7 @@ pub trait TrustedProgramPart: Sealed {
 }
 
 /// The domain word of a plan id: the plan format and a zero byte, so a digest of a plan is never the digest of anything else.
-pub const PLAN_ID_DOMAIN: &[u8] = b"fs-install-plan/1\0";
+pub const PLAN_ID_DOMAIN: &[u8] = b"fs-install-plan/2\0";
 
 /// The id of one install plan: the SHA-256 of the signed plan file (with the domain word of the plan format, [`PlanId::of_plan`]), written as
 /// 64 lowercase hex digits. The ONLY argument an elevated command carries, so no free text, option or path can reach the program that runs

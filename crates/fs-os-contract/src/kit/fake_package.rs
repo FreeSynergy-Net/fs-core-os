@@ -9,7 +9,10 @@ use crate::Presence;
 use fs_core_value::CheckedName as _;
 use fs_core_value::PackageName;
 
-use crate::{Launch, Origin, PackageSystem, PackageSystemName, PackageWork, Prepared};
+use crate::{
+    InstalledList, InstalledPackage, Launch, Origin, PackageSystem, PackageSystemName, PackageWork,
+    Prepared, Reach,
+};
 
 /// Pattern: Test double - a [`PackageSystem`] over a map of installed names.
 // each flag is one switch of a test double (a mutant the rows must catch), not a state
@@ -24,6 +27,8 @@ pub struct FakePackageSystem {
     origins: BTreeMap<String, Origin>,
     launches: BTreeMap<String, Launch>,
     guesses_known: bool,
+    reach: Reach,
+    lists_when_away: bool,
 }
 
 impl FakePackageSystem {
@@ -43,6 +48,8 @@ impl FakePackageSystem {
             origins: BTreeMap::new(),
             launches: BTreeMap::new(),
             guesses_known: false,
+            reach: Reach::Away,
+            lists_when_away: false,
         }
     }
 
@@ -71,6 +78,21 @@ impl FakePackageSystem {
     #[must_use]
     pub fn with_launch(mut self, name: &str, launch: Launch) -> Self {
         self.launches.insert(name.to_owned(), launch);
+        self
+    }
+
+    /// The same system, which reaches `reach` of the installed names (without this call it reaches nothing: the trait default, `Away`).
+    /// With `OursOnly` it lists only the names it has an origin recorded for.
+    #[must_use]
+    pub fn with_reach(mut self, reach: Reach) -> Self {
+        self.reach = reach;
+        self
+    }
+
+    /// The MUTANT the row L1 must catch: the system says `Away` and lists all the same.
+    #[must_use]
+    pub fn listing_when_away(mut self) -> Self {
+        self.lists_when_away = true;
         self
     }
 
@@ -158,5 +180,35 @@ impl PackageSystem for FakePackageSystem {
             ));
         }
         Ok(self.launches.get(name.as_str()).cloned())
+    }
+
+    fn reach(&self) -> Reach {
+        self.reach
+    }
+
+    fn list_installed(&self) -> Result<InstalledList, OsRefusal> {
+        if !self.askable {
+            return Err(OsRefusal::cannot_prove(
+                "the package system cannot be asked",
+            ));
+        }
+        if self.reach == Reach::Away && !self.lists_when_away {
+            return Err(OsRefusal::unsupported(
+                "package.list",
+                "this system lists no installed packages",
+            ));
+        }
+        let ours_only = matches!(self.reach, Reach::OursOnly(_));
+        let records: Vec<InstalledPackage> = self
+            .installed
+            .iter()
+            .filter(|(name, _)| !ours_only || self.origins.contains_key(*name))
+            .filter_map(|(name, version)| {
+                let origin = self.origins.get(name).cloned().unwrap_or(Origin::Unknown);
+                InstalledPackage::new(PackageName::parse(name).ok()?, version, origin, Vec::new())
+                    .ok()
+            })
+            .collect();
+        InstalledList::new(records)
     }
 }

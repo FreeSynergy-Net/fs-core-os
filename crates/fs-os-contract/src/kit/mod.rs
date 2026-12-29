@@ -13,6 +13,7 @@ mod fake_package;
 mod fake_screen;
 mod fake_sealed;
 mod folder;
+mod rows_list;
 mod rows_package;
 mod staged;
 
@@ -21,6 +22,7 @@ pub use fake_package::FakePackageSystem;
 pub use fake_screen::{FakeScreen, Window};
 pub use fake_sealed::FakeSealed;
 pub use folder::{Bench, bench_folder};
+pub use rows_list::check_package_list;
 pub use rows_package::{
     check_package_origin, check_package_system, check_package_work, check_prepared_drop,
     check_switching_defaults,

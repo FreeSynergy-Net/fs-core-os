@@ -4,6 +4,7 @@
 //! from what a link reports about itself.
 
 use std::io::{Read, Write};
+use std::time::Duration;
 
 use crate::peer_facts::PeerFacts;
 use fs_core_time::{BootId, Ticks};
@@ -27,6 +28,20 @@ use crate::sealed::Sealed;
 pub trait Duplex: Read + Write + Send + Sealed {
     /// The stream's own handle: what the peer part reads.
     fn end(&self) -> OsBorrowed<'_>;
+
+    /// Bounds how long one read may wait; `None` lifts the bound. A bound is a property of the link: it can be changed between two calls
+    /// without cloning the stream, and a silent peer ends a read at the bound with a timeout error. Every family implements it
+    /// (no default): Unix = a socket timeout, Windows = its pipe way.
+    ///
+    /// # Errors
+    /// The io error of the family when the bound cannot be set (a zero bound is refused).
+    fn set_read_bound(&mut self, bound: Option<Duration>) -> std::io::Result<()>;
+
+    /// Bounds how long one write may wait; `None` lifts the bound. Same rules as [`Duplex::set_read_bound`].
+    ///
+    /// # Errors
+    /// The io error of the family when the bound cannot be set (a zero bound is refused).
+    fn set_write_bound(&mut self, bound: Option<Duration>) -> std::io::Result<()>;
 }
 
 /// An accepted or connected local stream: what the connector carries. It reads and writes; its facts come only from `end`.
@@ -46,6 +61,22 @@ impl Link {
     #[must_use]
     pub fn end(&self) -> OsBorrowed<'_> {
         self.stream.end()
+    }
+
+    /// Bounds one read (see [`Duplex::set_read_bound`]); a silent peer ends the read at the bound.
+    ///
+    /// # Errors
+    /// The io error of the family.
+    pub fn set_read_bound(&mut self, bound: Option<Duration>) -> std::io::Result<()> {
+        self.stream.set_read_bound(bound)
+    }
+
+    /// Bounds one write (see [`Duplex::set_write_bound`]).
+    ///
+    /// # Errors
+    /// The io error of the family.
+    pub fn set_write_bound(&mut self, bound: Option<Duration>) -> std::io::Result<()> {
+        self.stream.set_write_bound(bound)
     }
 }
 

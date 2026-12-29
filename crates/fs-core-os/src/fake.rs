@@ -128,6 +128,14 @@ impl crate::parts::Duplex for FakeLink {
     fn end(&self) -> OsBorrowed<'_> {
         std::os::fd::AsFd::as_fd(&self.0)
     }
+
+    fn set_read_bound(&mut self, bound: Option<std::time::Duration>) -> std::io::Result<()> {
+        self.0.set_read_timeout(bound)
+    }
+
+    fn set_write_bound(&mut self, bound: Option<std::time::Duration>) -> std::io::Result<()> {
+        self.0.set_write_timeout(bound)
+    }
 }
 
 /// Two connected links (unix): what the connector rows use instead of a socket they make themselves.

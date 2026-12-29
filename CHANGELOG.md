@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+- Removed (AI-written, Claude Sonnet 5.5; breaking): the crate `fs-os-root` (the old root family `OsRoot` on the frozen `fs-kernel-os`): `RootNode` of `fs-os-contract` is the root family now, and the repo holds the contract crate only. Nothing in the registry or in a lock names the crate any more.
+
 - Added (AI-written, Claude Sonnet 5.5): the rows of `package.list` for every package system (`kit::check_package_list`: a system that reaches nothing lists nothing, one that reaches all lists every installed name, one that shows only its own lists only the visible names, the list stays within the bound), and the fake package system reaches and lists (`with_reach`, the mutant `listing_when_away`).
 
 - Added (AI-written, Claude Sonnet 5.5): the sealed start of the OS contract: `SealedStartPart` (away by default; `ways` and `launch`), the fixed procedure `start_sealed` (order and recipe checked, the executable must be one of the files of the package record, the pieces of confinement of the floor required, a leftover profile removed first without following a link, a private throwaway profile with a fresh home and the four XDG folders, seeded from the sample data only, a fixed environment), the guard `SealedRun` (stops the process set and deletes the profile on stop, drop and panic), the values `Piece`, `Pieces`, `StartRecipe`, `RecipeArg`, `SampleFile`, `Network`, `RunId`, `SealedOrder`, `SealedPlan`, the new reasons `no-sealed-start`, `needs-not-met`, `not-in-package` and `bad-recipe`, `OsNode::sealed_start()` (a default: every family is away) and the fake family with its rows.

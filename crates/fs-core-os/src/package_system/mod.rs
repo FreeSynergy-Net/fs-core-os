@@ -21,6 +21,7 @@ mod presence;
 mod privilege;
 mod run_output;
 mod staged;
+mod start_env;
 mod system;
 mod windows_name;
 
@@ -43,9 +44,10 @@ pub use place_refusal::PlaceRefusal;
 pub use plain_name::{NAME_MAX, NameProblem};
 pub use presence::{PACKAGE_STATE, Presence, SystemVersion};
 pub use privilege::{
-    ALLOWED_FLAGS, ElevatedRun, ElevationEnd, ElevationStage, Ended, Privilege, RootRun, START_ENV,
+    ALLOWED_FLAGS, ElevatedRun, ElevationEnd, ElevationStage, Ended, Privilege, RootRun,
 };
 pub use run_output::{BUFFER_BYTES, Finished, MAX_BYTES, MAX_LINES, RunOutput, TailBuffer};
 pub use staged::Staged;
+pub use start_env::START_ENV;
 pub use system::{Fact, PackageSystem, Prepared, Together};
 pub use windows_name::parts_are_plain;

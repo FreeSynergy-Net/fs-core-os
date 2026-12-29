@@ -61,7 +61,6 @@ pub use parts::{
     ScreenPart, ScreenPicture, ScreenTarget, ScreenWays, Spent, TakeId, WindowFacts, WindowGrab,
     WindowId, WindowOwner, WindowView, ask_consent, grab,
 };
-pub use parts::{PROMPT_ANSWER_LIFETIME, PromptAnswer, RequestDigest, TrustedPrompt};
 pub use parts::{
     ListenPlace, Listener, Listening, OutputFolder, OutputFolderPart, OutputSink, PassedFile,
 };
@@ -70,6 +69,7 @@ pub use parts::{
     SampleFile, SealedOrder, SealedPlan, SealedProcess, SealedRun, SealedStartPart, StartRecipe,
     TEXT_MAX, start_sealed, sweep_sealed,
 };
+pub use parts::{PROMPT_ANSWER_LIFETIME, PromptAnswer, RequestDigest, TrustedPrompt};
 pub use peer_facts::{PeerFacts, ProcessStart, UserId};
 pub use web_node::WebNode;
 pub use windows_node::WindowsNode;

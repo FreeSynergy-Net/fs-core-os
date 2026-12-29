@@ -192,4 +192,7 @@ impl crate::node::OsNode for FakeNode {
     fn package_system(&self) -> &dyn crate::parts::PackageSystemPart {
         &crate::node::RootNode
     }
+    fn output_folder(&self) -> &dyn crate::parts::OutputFolderPart {
+        &crate::node::RootNode
+    }
 }

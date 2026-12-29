@@ -153,7 +153,7 @@ impl Judged {
 /// struct Mine;
 /// impl fs_core_os::PrivateFolderPart for Mine {}
 /// ```
-pub trait PrivateFolderPart: Sealed {
+pub trait PrivateFolderPart: Sealed + Send + Sync {
     /// Opens the folder through a no-follow handle and judges owner and mode on the handle.
     ///
     /// # Errors
@@ -170,7 +170,7 @@ pub trait PrivateFolderPart: Sealed {
 /// struct Mine;
 /// impl fs_core_os::TrustedPathPart for Mine {}
 /// ```
-pub trait TrustedPathPart: Sealed {
+pub trait TrustedPathPart: Sealed + Send + Sync {
     /// Walks the path by handle and hands back the final handle with its facts.
     ///
     /// # Errors
@@ -187,7 +187,7 @@ pub trait TrustedPathPart: Sealed {
 /// struct Mine;
 /// impl fs_core_os::FileHandlePart for Mine {}
 /// ```
-pub trait FileHandlePart: Sealed {
+pub trait FileHandlePart: Sealed + Send + Sync {
     /// Opens ONE plain name below a judged folder with no-follow and judges the file on the handle.
     ///
     /// # Errors
@@ -220,7 +220,7 @@ pub trait FileHandlePart: Sealed {
 /// struct Mine;
 /// impl fs_core_os::KeyFilePart for Mine {}
 /// ```
-pub trait KeyFilePart: Sealed {
+pub trait KeyFilePart: Sealed + Send + Sync {
     /// The bytes of a key file (ONE plain name) below a private folder; a file that is not a regular file of this person, has a
     /// second link or any group or other permission is refused.
     ///

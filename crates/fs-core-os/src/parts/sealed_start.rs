@@ -34,7 +34,7 @@ pub trait SealedProcess {
 }
 
 /// Sealed starts of a family.
-pub trait SealedStartPart: Sealed {
+pub trait SealedStartPart: Sealed + Send + Sync {
     /// The pieces of confinement this family gives; `Away` means there is no sealed start here.
     ///
     /// # Errors

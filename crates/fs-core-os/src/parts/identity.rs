@@ -106,7 +106,7 @@ impl Write for Link {
 /// struct Mine;
 /// impl fs_core_os::PeerPart for Mine {}
 /// ```
-pub trait PeerPart: Sealed {
+pub trait PeerPart: Sealed + Send + Sync {
     /// The facts of the peer of this stream end.
     ///
     /// # Errors
@@ -152,7 +152,7 @@ pub struct ImageIdentity {
 /// struct Mine;
 /// impl fs_core_os::ProcessImagePart for Mine {}
 /// ```
-pub trait ProcessImagePart: Sealed {
+pub trait ProcessImagePart: Sealed + Send + Sync {
     /// The image identity of the process this handle names.
     ///
     /// # Errors
@@ -170,7 +170,7 @@ pub trait ProcessImagePart: Sealed {
 /// struct Mine;
 /// impl fs_core_os::BootClockPart for Mine {}
 /// ```
-pub trait BootClockPart: Sealed {
+pub trait BootClockPart: Sealed + Send + Sync {
     /// The boot id and the ticks, from one consistent look.
     ///
     /// # Errors

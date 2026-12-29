@@ -100,7 +100,7 @@ impl PassedFile {
 /// struct Mine;
 /// impl fs_core_os::OutputFolderPart for Mine {}
 /// ```
-pub trait OutputFolderPart: Sealed {
+pub trait OutputFolderPart: Sealed + Send + Sync {
     /// Opens the folder at `path` without following a link, as a NEW folder or an EMPTY one; the emptiness is judged on the open handle
     /// on every open, so a name swapped for another folder between two steps is refused.
     ///

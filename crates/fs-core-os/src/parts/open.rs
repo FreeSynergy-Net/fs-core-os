@@ -21,7 +21,7 @@ pub enum LinkKind {
 }
 
 /// How programs on this machine talk to each other.
-pub trait LinkPart {
+pub trait LinkPart: Send + Sync {
     /// The kind of link of this family.
     ///
     /// # Errors
@@ -55,7 +55,7 @@ pub trait LinkPart {
 }
 
 /// The folders of a person.
-pub trait PlacesPart {
+pub trait PlacesPart: Send + Sync {
     /// The data folder of this person. A security folder is never taken from an environment variable without the private-folder check.
     ///
     /// # Errors
@@ -81,7 +81,7 @@ pub enum Running {
 }
 
 /// Starting and listing the module services of a person.
-pub trait ProcessesPart {
+pub trait ProcessesPart: Send + Sync {
     /// Whether a process of the host's OWN OS user runs one of `files` (compared by device and inode where the family can, never by
     /// a command line or an environment). The family looks at a compiled ceiling of entries; an unreadable entry is skipped; when nothing
     /// matched and any entry was skipped or the ceiling was reached the answer is [`Running::Unknown`], never `No`. An empty list is
@@ -98,7 +98,7 @@ pub trait ProcessesPart {
 }
 
 /// The package systems of a family (`rpm`, `deb`, `pacman`, `msi`, `pkg`, own files).
-pub trait PackageSystemPart {
+pub trait PackageSystemPart: Send + Sync {
     /// The names of the package systems; empty is never returned: a family without one is `Away`.
     ///
     /// # Errors

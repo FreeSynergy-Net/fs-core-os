@@ -3,8 +3,8 @@
 //! Pattern: Test Double - a node's sealed-start part with no operating-system call; the rows of the part (`tests/sealed_rows.rs`) run against
 //! the real procedure `start_sealed`. It records the plan it was given and counts the stops of its process sets.
 
-use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
 
 use crate::away::{Answer, Refusal, RefusedReason};
 use crate::parts::{Pieces, SealedPlan, SealedProcess, SealedStartPart};
@@ -15,8 +15,8 @@ use crate::sealed::Sealed;
 pub struct FakeSealed {
     ways: Answer<Pieces>,
     refuses_launch: bool,
-    plans: RefCell<Vec<SealedPlan>>,
-    stops: Rc<Cell<u32>>,
+    plans: Mutex<Vec<SealedPlan>>,
+    stops: Arc<AtomicU32>,
 }
 
 impl FakeSealed {
@@ -26,8 +26,8 @@ impl FakeSealed {
         Self {
             ways,
             refuses_launch: false,
-            plans: RefCell::new(Vec::new()),
-            stops: Rc::new(Cell::new(0)),
+            plans: Mutex::new(Vec::new()),
+            stops: Arc::new(AtomicU32::new(0)),
         }
     }
 
@@ -41,26 +41,26 @@ impl FakeSealed {
     /// The plans the family was given, in order.
     #[must_use]
     pub fn plans(&self) -> Vec<SealedPlan> {
-        self.plans.borrow().clone()
+        self.plans.lock().expect("the fake plans lock").clone()
     }
 
     /// How many process sets were stopped.
     #[must_use]
     pub fn stops(&self) -> u32 {
-        self.stops.get()
+        self.stops.load(Ordering::SeqCst)
     }
 }
 
 struct FakeProcess {
     ended: bool,
-    stops: Rc<Cell<u32>>,
+    stops: Arc<AtomicU32>,
 }
 
 impl SealedProcess for FakeProcess {
     fn stop(&mut self) -> Answer<()> {
         if !self.ended {
             self.ended = true;
-            self.stops.set(self.stops.get() + 1);
+            self.stops.fetch_add(1, Ordering::SeqCst);
         }
         Ok(())
     }
@@ -78,13 +78,16 @@ impl SealedStartPart for FakeSealed {
     }
 
     fn launch(&self, plan: &SealedPlan) -> Answer<Box<dyn SealedProcess>> {
-        self.plans.borrow_mut().push(plan.clone());
+        self.plans
+            .lock()
+            .expect("the fake plans lock")
+            .push(plan.clone());
         if self.refuses_launch {
             return Err(Refusal::Refused(RefusedReason::NotTrusted));
         }
         Ok(Box::new(FakeProcess {
             ended: false,
-            stops: Rc::clone(&self.stops),
+            stops: Arc::clone(&self.stops),
         }))
     }
 }

@@ -116,7 +116,7 @@ impl TrustedTool {
 /// struct Mine;
 /// impl fs_core_os::TrustedProgramPart for Mine {}
 /// ```
-pub trait TrustedProgramPart: Sealed {
+pub trait TrustedProgramPart: Sealed + Send + Sync {
     /// The tool at `path`, judged by handle under the compiled system floor of the node, if its path is on the node's compiled list.
     /// The caller passes no list and no anchors: a path off the list is refused however harmless its name, and a shell, interpreter
     /// or launcher is refused by name and by identity.
@@ -238,7 +238,7 @@ impl ElevatedCommand {
 /// struct Mine;
 /// impl fs_core_os::PrivilegePart for Mine {}
 /// ```
-pub trait PrivilegePart: Sealed {
+pub trait PrivilegePart: Sealed + Send + Sync {
     /// Does this family have a prompt at all? A question that needs no command and no trusted program: an installer asks it BEFORE it
     /// builds a plan, and a row on a family without a prompt asks it without an install helper being there.
     ///

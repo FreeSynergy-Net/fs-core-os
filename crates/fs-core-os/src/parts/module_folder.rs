@@ -54,7 +54,7 @@ impl ModuleFolder {
 /// struct Mine;
 /// impl fs_core_os::ModuleFolderPart for Mine {}
 /// ```
-pub trait ModuleFolderPart: Sealed {
+pub trait ModuleFolderPart: Sealed + Send + Sync {
     /// The module folder `folder` and its file `file_name`: a packaged folder is judged under the system floor below
     /// [`PACKAGED_MODULES`](super::PACKAGED_MODULES), an unpackaged one under the person's floor; the file is a regular file with no setuid or setgid bit.
     ///

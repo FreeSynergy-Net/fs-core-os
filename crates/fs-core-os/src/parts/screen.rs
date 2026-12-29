@@ -53,7 +53,7 @@ impl ScreenPicture {
 }
 
 /// Screen grabs of a family.
-pub trait ScreenPart: Sealed {
+pub trait ScreenPart: Sealed + Send + Sync {
     /// The ways this family offers; `Away` means the take command is absent.
     ///
     /// # Errors

@@ -3,8 +3,9 @@
 //! Pattern: Test Double - a family node's screen part with no operating-system call; it makes proofs exactly like a family does (through
 //! the hidden constructor), so the rows of the part (`tests/screen_rows.rs`) and of its callers run against the real procedure `grab`.
 
-use std::cell::Cell;
 use std::collections::BTreeMap;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use fs_core_time::{BootId, Ticks};
 
@@ -32,8 +33,8 @@ pub struct FakeScreen {
     person_agrees: bool,
     kind: ConsentKind,
     boot: BootId,
-    clock: Cell<Ticks>,
-    asked: Cell<u32>,
+    clock: Mutex<Ticks>,
+    asked: AtomicU32,
 }
 
 impl FakeScreen {
@@ -49,8 +50,8 @@ impl FakeScreen {
             person_agrees: true,
             kind: ConsentKind::OurPrompt,
             boot: BootId::parse("00000000000000000000000000000001").expect("boot id"),
-            clock: Cell::new(Ticks::since_boot(std::time::Duration::from_secs(100))),
-            asked: Cell::new(0),
+            clock: Mutex::new(Ticks::since_boot(std::time::Duration::from_secs(100))),
+            asked: AtomicU32::new(0),
         }
     }
 
@@ -77,14 +78,14 @@ impl FakeScreen {
 
     /// Lets time pass.
     pub fn advance(&self, by: std::time::Duration) {
-        self.clock
-            .set(self.clock.get().checked_add(by).unwrap_or(self.clock.get()));
+        let mut clock = self.clock.lock().expect("the fake clock lock");
+        *clock = clock.checked_add(by).unwrap_or(*clock);
     }
 
     /// How many times the person was asked.
     #[must_use]
     pub fn asked(&self) -> u32 {
-        self.asked.get()
+        self.asked.load(Ordering::SeqCst)
     }
 }
 
@@ -96,11 +97,14 @@ impl ScreenPart for FakeScreen {
     }
 
     fn now(&self) -> Answer<(BootId, Ticks)> {
-        Ok((self.boot.clone(), self.clock.get()))
+        Ok((
+            self.boot.clone(),
+            *self.clock.lock().expect("the fake clock lock"),
+        ))
     }
 
     fn consent_of(&self, _request: &ConsentRequest) -> Answer<ConsentKind> {
-        self.asked.set(self.asked.get() + 1);
+        self.asked.fetch_add(1, Ordering::SeqCst);
         if self.person_agrees {
             Ok(self.kind)
         } else {

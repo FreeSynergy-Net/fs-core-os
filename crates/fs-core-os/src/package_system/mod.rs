@@ -6,6 +6,7 @@
 
 mod anchor;
 mod elevated_argument;
+mod install_plan;
 mod names;
 mod os_refusal;
 mod package_files;
@@ -28,6 +29,10 @@ mod windows_name;
 pub use anchor::Anchor;
 pub use elevated_argument::{Argument, PrivatePath};
 pub(crate) use fs_core_value::{PackageName, Version};
+pub use install_plan::{
+    InstallPlan, MAX_PLAN_BYTES, MAX_STEPS, PLAN_FORMAT, PlanNonce, PlanRefusal, PlanStep,
+    PlanSystem, STAGED_NAME_MAX, StagedName,
+};
 pub use names::PackageSystemName;
 pub use os_refusal::{OsRefusal, OsRefusalKind};
 pub use package_files::{InstallScope, MAX_FILES, PackageFiles};

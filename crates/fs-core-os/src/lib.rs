@@ -42,6 +42,10 @@ pub use package_system::{
     SystemVersion, TailBuffer, Together, parts_are_plain,
 };
 pub use package_system::{
+    InstallPlan, MAX_PLAN_BYTES, MAX_STEPS, PLAN_FORMAT, PlanNonce, PlanRefusal, PlanStep, PlanSystem,
+    STAGED_NAME_MAX, StagedName,
+};
+pub use package_system::{
     GROUP_KEY_MAX, GroupScheme, InstalledList, InstalledPackage, MAX_GROUPS, MAX_LISTED,
     OursOnlyReason, PackageGroup, Reach,
 };

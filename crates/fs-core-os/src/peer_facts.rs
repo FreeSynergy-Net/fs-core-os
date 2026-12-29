@@ -20,9 +20,10 @@ enum Kind {
     Sid(Vec<u8>),
 }
 
-/// The longest security identifier, in bytes (SECURITY_MAX_SID_SIZE).
+/// The longest security identifier, in bytes (SECURITY_MAX_SID_SIZE), and in hex digits.
 #[cfg(any(windows, fs_os_fake))]
 const SID_MAX: usize = 68;
+const SID_LEN_HEX_MAX: usize = 68 * 2;
 
 impl UserId {
     /// The user of a Unix user id. Only the Unix family crates (and the fakes) make one.
@@ -44,7 +45,32 @@ impl UserId {
             .then(|| Self(Kind::Sid(sid.to_vec())))
     }
 
-    /// A text for a log: `unix:<id>` or `sid:<hex>`. Never to be parsed back.
+    /// The user a [`to_text`](Self::to_text) names, for a signed record that carries the user as text (the canonical stamp). The text must be
+    /// exactly what `to_text` writes: `unix:<decimal id>` or `sid:<lower-case hex>` of 8 to 68 bytes; anything else is `None`.
+    #[must_use]
+    pub fn from_text(text: &str) -> Option<Self> {
+        if let Some(number) = text.strip_prefix("unix:") {
+            let uid: u32 = number.parse().ok()?;
+            return (uid.to_string() == number).then_some(Self(Kind::Unix(uid)));
+        }
+        let hex = text.strip_prefix("sid:")?;
+        if hex.len() % 2 != 0 || !(16..=SID_LEN_HEX_MAX).contains(&hex.len()) {
+            return None;
+        }
+        let nibble = |b: u8| match b {
+            b'0'..=b'9' => Some(b - b'0'),
+            b'a'..=b'f' => Some(b - b'a' + 10),
+            _ => None,
+        };
+        let bytes = hex
+            .as_bytes()
+            .chunks(2)
+            .map(|pair| Some(nibble(pair[0])? << 4 | nibble(pair[1])?))
+            .collect::<Option<Vec<u8>>>()?;
+        Some(Self(Kind::Sid(bytes)))
+    }
+
+    /// A text for a log or a signed record: `unix:<id>` or `sid:<hex>`; [`from_text`](Self::from_text) reads it back.
     #[must_use]
     pub fn to_text(&self) -> String {
         match &self.0 {
@@ -68,6 +94,18 @@ impl ProcessStart {
     #[must_use]
     pub const fn from_raw(raw: u64) -> Self {
         Self(raw)
+    }
+
+    /// The 8 bytes of this count, for a signed record (the canonical stamp) and nothing else: core logic compares starts, it never reads them.
+    #[must_use]
+    pub const fn to_be_bytes(self) -> [u8; 8] {
+        self.0.to_be_bytes()
+    }
+
+    /// The start of the 8 bytes [`to_be_bytes`](Self::to_be_bytes) wrote.
+    #[must_use]
+    pub const fn from_be_bytes(bytes: [u8; 8]) -> Self {
+        Self(u64::from_be_bytes(bytes))
     }
 }
 

@@ -88,3 +88,30 @@ fn a_process_start_is_equal_only_to_the_same_count() {
     assert_eq!(ProcessStart::from_raw(7), ProcessStart::from_raw(7));
     assert_ne!(ProcessStart::from_raw(7), ProcessStart::from_raw(8));
 }
+
+#[test]
+fn a_user_and_a_start_read_back_from_what_a_record_carries() {
+    for user in [
+        UserId::from_unix_uid(0),
+        UserId::from_unix_uid(4_294_967_295),
+        UserId::from_sid(&[1, 1, 0, 0, 0, 0, 0, 5, 18, 0, 0, 0]).expect("a sid"),
+    ] {
+        assert_eq!(UserId::from_text(&user.to_text()), Some(user));
+    }
+    for bad in [
+        "",
+        "unix:",
+        "unix:01",
+        "unix:-1",
+        "unix:4294967296",
+        "sid:0",
+        "sid:zz",
+        "SID:0101",
+        "root",
+        "sid:010100000000000512000000FF",
+    ] {
+        assert_eq!(UserId::from_text(bad), None, "{bad:?}");
+    }
+    let start = ProcessStart::from_raw(0x0102_0304_0506_0708);
+    assert_eq!(ProcessStart::from_be_bytes(start.to_be_bytes()), start);
+}

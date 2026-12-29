@@ -15,6 +15,9 @@ mod programs;
 mod screen;
 mod screen_proof;
 mod screen_values;
+mod sealed_order;
+mod sealed_start;
+mod sealed_values;
 
 pub use files::{
     FileHandlePart, Install, Judged, KeyFilePart, PACKAGED_MODULES, PathFloor, PathTarget,
@@ -32,4 +35,10 @@ pub use screen_proof::{CONSENT_LIFETIME, ConsentProof, Spent};
 pub use screen_values::{
     ConsentKind, MAX_PIXELS, Pixels, ScreenId, ScreenTarget, ScreenWays, TakeId, WindowFacts,
     WindowGrab, WindowId, WindowOwner, WindowView,
+};
+pub use sealed_order::{RunId, SealedOrder, SealedPlan};
+pub use sealed_start::{SealedProcess, SealedRun, SealedStartPart, start_sealed};
+pub use sealed_values::{
+    MAX_ARGS, MAX_SAMPLE_BYTES, MAX_SAMPLE_FILES, Network, Piece, Pieces, RecipeArg, SampleFile,
+    StartRecipe, TEXT_MAX,
 };

@@ -8,7 +8,7 @@
 use crate::parts::{
     BootClockPart, FileHandlePart, KeyFilePart, LinkPart, ModuleFolderPart, PackageSystemPart,
     PeerPart, PlacesPart, PrivateFolderPart, PrivilegePart, ProcessImagePart, ProcessesPart,
-    ScreenPart, TrustedPathPart, TrustedProgramPart,
+    ScreenPart, SealedStartPart, TrustedPathPart, TrustedProgramPart,
 };
 use crate::sealed::Sealed;
 
@@ -54,6 +54,10 @@ pub trait OsNode: Sealed {
     fn screen(&self) -> &dyn ScreenPart {
         &RootNode
     }
+    /// The sealed-start part: every family is away until it gives it (a default, so a family written before this part stays a node).
+    fn sealed_start(&self) -> &dyn SealedStartPart {
+        &RootNode
+    }
 }
 
 /// The root: every part is away until a family gives it.
@@ -76,6 +80,7 @@ impl PlacesPart for RootNode {}
 impl ProcessesPart for RootNode {}
 impl PackageSystemPart for RootNode {}
 impl ScreenPart for RootNode {}
+impl SealedStartPart for RootNode {}
 
 impl OsNode for RootNode {
     fn name(&self) -> &'static str {

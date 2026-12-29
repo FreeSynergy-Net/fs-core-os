@@ -26,6 +26,8 @@ pub enum AwayReason {
     NoRandomSource,
     /// The family has no way to grab a window or a screen.
     NoScreen,
+    /// The family has no way to start a program sealed.
+    NoSealedStart,
 }
 
 impl AwayReason {
@@ -42,6 +44,7 @@ impl AwayReason {
             Self::NotInThisFamily => "not-in-this-family",
             Self::NoRandomSource => "no-random-source",
             Self::NoScreen => "no-screen",
+            Self::NoSealedStart => "no-sealed-start",
         }
     }
 }
@@ -84,6 +87,12 @@ pub enum RefusedReason {
     NotOurWindow,
     /// The consent kind does not fit the target (own-window consent on a whole screen).
     WrongTarget,
+    /// The family cannot give every piece of confinement the start needs.
+    NeedsNotMet,
+    /// The executable of the recipe is not among the files the system's own record lists for the package.
+    NotInPackage,
+    /// The recipe or the order is not what the contract accepts.
+    BadRecipe,
 }
 
 impl RefusedReason {
@@ -108,6 +117,9 @@ impl RefusedReason {
             Self::Covered => "covered",
             Self::NotOurWindow => "not-our-window",
             Self::WrongTarget => "wrong-target",
+            Self::NeedsNotMet => "needs-not-met",
+            Self::NotInPackage => "not-in-package",
+            Self::BadRecipe => "bad-recipe",
         }
     }
 }

@@ -10,9 +10,14 @@ use fs_os_contract::{
     WindowsNode,
 };
 
-fn files(paths: &[&str]) -> PackageFiles {
+/// The paths of a list are absolute on every system (a folder of the test run joined with the name), never a Unix literal.
+fn files(names: &[&str]) -> PackageFiles {
+    let base = std::env::current_dir().unwrap();
     PackageFiles::new(
-        paths.iter().map(PathBuf::from).collect(),
+        names
+            .iter()
+            .map(|name| base.join(name))
+            .collect::<Vec<PathBuf>>(),
         InstallScope::System,
     )
     .unwrap()
@@ -20,7 +25,7 @@ fn files(paths: &[&str]) -> PackageFiles {
 
 #[test]
 fn a_family_without_a_way_says_unknown_never_no() {
-    let some = files(&["/usr/libexec/freesynergy/programs/demo/demo"]);
+    let some = files(&["demo"]);
     let none = files(&[]);
     let nodes: [&dyn fs_os_contract::OsNode; 5] = [
         &RootNode,

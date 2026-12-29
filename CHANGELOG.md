@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+Working version, only lightly tested, may change.
+
 - Removed (AI-written, Claude Sonnet 5.5; breaking): the crate `fs-os-root` (the old root family `OsRoot` on the frozen `fs-kernel-os`): `RootNode` of `fs-os-contract` is the root family now, and the repo holds the contract crate only. Nothing in the registry or in a lock names the crate any more.
 
 - Added (AI-written, Claude Sonnet 5.5): the rows of `package.list` for every package system (`kit::check_package_list`: a system that reaches nothing lists nothing, one that reaches all lists every installed name, one that shows only its own lists only the visible names, the list stays within the bound), and the fake package system reaches and lists (`with_reach`, the mutant `listing_when_away`).

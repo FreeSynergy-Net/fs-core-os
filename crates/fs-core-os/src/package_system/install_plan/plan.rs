@@ -6,6 +6,8 @@ use std::fmt::Write as _;
 use std::time::Duration;
 
 use fs_core_time::{BootId, Ticks};
+
+use crate::peer_facts::UserId;
 use fs_core_value::{CheckedName as _, Digest, PackageName, Version};
 
 use super::refusal::PlanRefusal;
@@ -20,9 +22,6 @@ pub const MAX_STEPS: usize = 32;
 
 /// ONE step of a plan. Every field is a typed value; the helper builds the root command of the step from compiled words.
 #[derive(Clone, Debug, PartialEq, Eq)]
-
-/// The package system a step is for. A closed set: the first tag knows `rpm` only (`deb` verifies no signature at root; it comes later
-/// with its own rows).
 #[non_exhaustive]
 pub enum PlanStep {
     /// Install the staged file: its digest is the one the person approved, measured again through an open handle by the helper.
@@ -35,6 +34,8 @@ pub enum PlanStep {
         version: Version,
         /// The SHA-256 of the staged file.
         digest: Digest,
+        /// The size of the staged file in bytes: the helper checks it on the open handle and with a free-space check before it copies.
+        size: u64,
         /// The file inside the private staging folder.
         staged: StagedName,
     },
@@ -51,6 +52,7 @@ pub enum PlanStep {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InstallPlan {
     nonce: PlanNonce,
+    user: UserId,
     boot: BootId,
     expires: Ticks,
     steps: Vec<PlanStep>,
@@ -63,6 +65,7 @@ impl InstallPlan {
     /// `NoSteps` or `TooManySteps`.
     pub fn new(
         nonce: PlanNonce,
+        user: UserId,
         boot: BootId,
         expires: Ticks,
         steps: Vec<PlanStep>,
@@ -75,10 +78,17 @@ impl InstallPlan {
         }
         Ok(Self {
             nonce,
+            user,
             boot,
             expires,
             steps,
         })
+    }
+
+    /// The user the plan is for: the helper refuses a plan whose user is not the person the prompt names.
+    #[must_use]
+    pub const fn user(&self) -> &UserId {
+        &self.user
     }
 
     /// The nonce.
@@ -111,6 +121,7 @@ impl InstallPlan {
         let mut text = String::new();
         let _ = writeln!(text, "format = \"{PLAN_FORMAT}\"");
         let _ = writeln!(text, "nonce = \"{}\"", self.nonce.to_hex());
+        let _ = writeln!(text, "user = \"{}\"", self.user.to_text());
         let _ = writeln!(text, "boot = \"{}\"", self.boot.as_str());
         let _ = writeln!(text, "expires = {}", self.expires.elapsed().as_secs());
         for step in &self.steps {
@@ -121,6 +132,7 @@ impl InstallPlan {
                     name,
                     version,
                     digest,
+                    size,
                     staged,
                 } => {
                     let _ = writeln!(text, "kind = \"install\"");
@@ -128,6 +140,7 @@ impl InstallPlan {
                     let _ = writeln!(text, "name = \"{name}\"");
                     let _ = writeln!(text, "version = \"{version}\"");
                     let _ = writeln!(text, "digest = \"{digest}\"");
+                    let _ = writeln!(text, "size = {size}");
                     let _ = writeln!(text, "staged = \"{}\"", staged.as_str());
                 }
                 PlanStep::Remove { system, name } => {
@@ -154,7 +167,7 @@ impl InstallPlan {
         if table.keys().any(|key| {
             !matches!(
                 key.as_str(),
-                "format" | "nonce" | "boot" | "expires" | "step"
+                "format" | "nonce" | "user" | "boot" | "expires" | "step"
             )
         }) {
             return Err(PlanRefusal::UnknownKey);
@@ -164,6 +177,7 @@ impl InstallPlan {
         }
         let nonce =
             PlanNonce::from_hex(text_of(&table, "nonce")?).ok_or(PlanRefusal::Bad("nonce"))?;
+        let user = UserId::from_text(text_of(&table, "user")?).ok_or(PlanRefusal::Bad("user"))?;
         let boot = BootId::parse(text_of(&table, "boot")?).map_err(|_| PlanRefusal::Bad("boot"))?;
         let seconds = table
             .get("expires")
@@ -189,7 +203,7 @@ impl InstallPlan {
                     .and_then(parse_step)
             })
             .collect::<Result<Vec<_>, _>>()?;
-        Self::new(nonce, boot, expires, steps)
+        Self::new(nonce, user, boot, expires, steps)
     }
 }
 
@@ -204,7 +218,9 @@ fn text_of<'a>(table: &'a toml::Table, key: &'static str) -> Result<&'a str, Pla
 
 /// One `[[step]]`: the keys of its kind and no other.
 fn parse_step(step: &toml::Table) -> Result<PlanStep, PlanRefusal> {
-    const ALL: [&str; 6] = ["kind", "system", "name", "version", "digest", "staged"];
+    const ALL: [&str; 7] = [
+        "kind", "system", "name", "version", "digest", "size", "staged",
+    ];
     if step.keys().any(|key| !ALL.contains(&key.as_str())) {
         return Err(PlanRefusal::UnknownKey);
     }
@@ -218,11 +234,18 @@ fn parse_step(step: &toml::Table) -> Result<PlanStep, PlanRefusal> {
                 .map_err(|_| PlanRefusal::Bad("version"))?,
             digest: Digest::parse(text_of(step, "digest")?)
                 .map_err(|_| PlanRefusal::Bad("digest"))?,
+            size: step
+                .get("size")
+                .ok_or(PlanRefusal::Missing("size"))?
+                .as_integer()
+                .and_then(|n| u64::try_from(n).ok())
+                .filter(|n| *n > 0)
+                .ok_or(PlanRefusal::Bad("size"))?,
             staged: StagedName::parse(text_of(step, "staged")?)
                 .ok_or(PlanRefusal::Bad("staged"))?,
         }),
         "remove" => {
-            if ["version", "digest", "staged"]
+            if ["version", "digest", "size", "staged"]
                 .iter()
                 .any(|key| step.contains_key(*key))
             {

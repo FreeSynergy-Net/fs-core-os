@@ -13,31 +13,26 @@ pub struct UserId(Kind);
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 enum Kind {
-    // made only by the constructors of its own family (and the fakes): the other family never sees the variant made
-    #[cfg_attr(not(any(unix, fs_os_fake)), allow(dead_code))]
     Unix(u32),
-    #[cfg_attr(not(any(windows, fs_os_fake)), allow(dead_code))]
     Sid(Vec<u8>),
 }
 
 /// The longest security identifier, in bytes (`SECURITY_MAX_SID_SIZE`), and in hex digits.
-#[cfg(any(windows, fs_os_fake))]
 const SID_MAX: usize = 68;
-const SID_LEN_HEX_MAX: usize = 68 * 2;
+const SID_LEN_HEX_MAX: usize = SID_MAX * 2;
 
 impl UserId {
-    /// The user of a Unix user id. Only the Unix family crates (and the fakes) make one.
-    #[cfg(any(unix, fs_os_fake))]
+    /// The user of a Unix user id. The Unix family crates make one from what the kernel says; this is a value, not a proof: any code can name a
+    /// user, and only a family part (the peer of a link, the elevation prompt) says who someone IS.
     #[must_use]
     pub const fn from_unix_uid(uid: u32) -> Self {
         Self(Kind::Unix(uid))
     }
 
-    /// The user of a Windows security identifier (its raw bytes, 8 to 68). Only the Windows family crate (and the fakes) makes one.
+    /// The user of a Windows security identifier (its raw bytes, 8 to 68). The Windows family crate makes one from the token of a pipe client (a value, not a proof, as for a Unix id).
     ///
     /// # Errors
     /// `None` for fewer than 8 or more than 68 bytes: no identifier is that long or short.
-    #[cfg(any(windows, fs_os_fake))]
     #[must_use]
     pub fn from_sid(sid: &[u8]) -> Option<Self> {
         (8..=SID_MAX)

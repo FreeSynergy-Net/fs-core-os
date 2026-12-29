@@ -6,13 +6,13 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum PlanRefusal {
-    /// More than [`MAX_PLAN_BYTES`].
+    /// More than [`MAX_PLAN_BYTES`](super::plan::MAX_PLAN_BYTES).
     TooBig,
     /// Not UTF-8 text.
     NotText,
     /// Not TOML (a duplicate key is also this).
     NotToml,
-    /// The `format` key is missing or not [`PLAN_FORMAT`].
+    /// The `format` key is missing or not [`PLAN_FORMAT`](super::plan::PLAN_FORMAT).
     Format,
     /// A key that the grammar does not name (at the top or inside a step).
     UnknownKey,
@@ -26,6 +26,6 @@ pub enum PlanRefusal {
     UnknownWord,
     /// No step at all.
     NoSteps,
-    /// More than [`MAX_STEPS`].
+    /// More than [`MAX_STEPS`](super::plan::MAX_STEPS).
     TooManySteps,
 }

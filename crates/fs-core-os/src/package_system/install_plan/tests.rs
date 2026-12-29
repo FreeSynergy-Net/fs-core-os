@@ -6,11 +6,11 @@ use super::*;
 
 fn plan_text(step: &str) -> String {
     format!(
-        "format = \"fs-install-plan/2\"\nnonce = \"000102030405060708090a0b0c0d0e0f\"\nboot = \"boot1\"\nexpires = 600\n\n[[step]]\n{step}"
+        "format = \"fs-install-plan/2\"\nnonce = \"000102030405060708090a0b0c0d0e0f\"\nuser = \"unix:1000\"\nboot = \"boot1\"\nexpires = 600\n\n[[step]]\n{step}"
     )
 }
 
-const INSTALL: &str = "kind = \"install\"\nsystem = \"rpm\"\nname = \"htop\"\nversion = \"3.3.0\"\ndigest = \"00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\"\nstaged = \"htop-3.3.0.rpm\"\n";
+const INSTALL: &str = "kind = \"install\"\nsystem = \"rpm\"\nname = \"htop\"\nversion = \"3.3.0\"\ndigest = \"00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\"\nsize = 4096\nstaged = \"htop-3.3.0.rpm\"\n";
 
 fn refused(text: &str) -> PlanRefusal {
     InstallPlan::parse(text.as_bytes()).expect_err("must be refused")
@@ -102,7 +102,7 @@ fn a_wrong_format_a_duplicate_key_and_no_steps_are_refused() {
     );
     assert_eq!(
         refused(
-            "format = \"fs-install-plan/2\"\nnonce = \"000102030405060708090a0b0c0d0e0f\"\nboot = \"b\"\nexpires = 1\n"
+            "format = \"fs-install-plan/2\"\nnonce = \"000102030405060708090a0b0c0d0e0f\"\nuser = \"unix:1000\"\nboot = \"b\"\nexpires = 1\n"
         ),
         PlanRefusal::NoSteps
     );
@@ -115,7 +115,7 @@ fn too_many_steps_and_too_many_bytes_are_refused() {
         text.push_str(INSTALL);
         text
     });
-    let head = "format = \"fs-install-plan/2\"\nnonce = \"000102030405060708090a0b0c0d0e0f\"\nboot = \"b\"\nexpires = 1\n";
+    let head = "format = \"fs-install-plan/2\"\nnonce = \"000102030405060708090a0b0c0d0e0f\"\nuser = \"unix:1000\"\nboot = \"b\"\nexpires = 1\n";
     assert_eq!(refused(&format!("{head}{many}")), PlanRefusal::TooManySteps);
     assert_eq!(
         InstallPlan::parse(&vec![b' '; MAX_PLAN_BYTES + 1]),
@@ -144,4 +144,32 @@ fn a_nonce_is_32_lower_case_hex_only() {
     assert!(PlanNonce::from_hex("000102030405060708090A0B0C0D0E0F").is_none());
     assert!(PlanNonce::from_hex("00").is_none());
     assert!(PlanNonce::from_hex("--help").is_none());
+}
+
+#[test]
+fn the_user_of_a_plan_is_a_user_text_and_nothing_else() {
+    let plan = InstallPlan::parse(plan_text(INSTALL).as_bytes()).expect("a plan");
+    assert_eq!(plan.user(), &crate::UserId::from_unix_uid(1000));
+    for bad in ["root", "unix:0100", "1000", "", "sid:zz"] {
+        let text = plan_text(INSTALL).replace("unix:1000", bad);
+        assert_eq!(refused(&text), PlanRefusal::Bad("user"), "{bad:?}");
+    }
+    let without = plan_text(INSTALL).replace("user = \"unix:1000\"\n", "");
+    assert_eq!(refused(&without), PlanRefusal::Missing("user"));
+}
+
+#[test]
+fn an_install_names_its_size_and_a_remove_may_not() {
+    let without = INSTALL.replace("size = 4096\n", "");
+    assert_eq!(refused(&plan_text(&without)), PlanRefusal::Missing("size"));
+    for bad in ["0", "-5", "\"4096\"", "1.5"] {
+        let step = INSTALL.replace("size = 4096", &format!("size = {bad}"));
+        assert_eq!(
+            refused(&plan_text(&step)),
+            PlanRefusal::Bad("size"),
+            "{bad:?}"
+        );
+    }
+    let remove = "kind = \"remove\"\nsystem = \"rpm\"\nname = \"nano\"\nsize = 5\n";
+    assert_eq!(refused(&plan_text(remove)), PlanRefusal::NotForKind);
 }

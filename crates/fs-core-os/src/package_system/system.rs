@@ -5,12 +5,10 @@
 //! origin, launchable, the batch question), the rules around them (`Native`, commit) come to this crate next, the command
 //! door and transactions go to `fs-module-packages`. Deviation: the three-valued state is `Presence` of the door (same values).
 
-use std::ffi::OsStr;
-
 use super::OsRefusal;
 use super::PackageFiles;
 use super::Presence;
-use super::{InstalledList, Launch, Order, Origin, PackageName, Reach, RootRun, Version};
+use super::{InstalledList, Launch, Order, Origin, PackageName, PlanStep, Reach, Version};
 
 use super::{PackageSystemName, PackageWork};
 
@@ -51,11 +49,12 @@ pub trait PackageSystem: Send + Sync {
         bytes: &[u8],
     ) -> Result<Box<dyn Prepared + 'a>, OsRefusal>;
 
-    /// Takes the installed package `name` away. The one elevated command of this step runs through `root`.
+    /// The step that takes the installed package `name` away. It builds no command and runs nothing: the helper that reads the signed plan
+    /// does the run, from compiled words.
     ///
     /// # Errors
-    /// The package manager did not do it.
-    fn remove(&self, name: &PackageName, root: RootRun<'_>) -> Result<(), OsRefusal>;
+    /// The system keeps no such step (a system the plan grammar does not know).
+    fn remove(&self, name: &PackageName) -> Result<PlanStep, OsRefusal>;
 
     /// Whether a package manager of this system is at work now (its lock held, its transaction open). A host that replaces or restarts what a
     /// package manager is replacing waits for [`PackageWork::settled`]. Fail closed: the default is [`PackageWork::Unknown`], which counts as at work, so a
@@ -87,19 +86,18 @@ pub trait PackageSystem: Send + Sync {
         ready(self, order).map(drop)
     }
 
-    /// Switches to the ordered version: ONE step of the system. The default is the manager path: prepare the file, check it
-    /// holds what the command names, stop if the offer was withdrawn, install through the one elevated command of `root`. A kind
-    /// that keeps versions side by side (tar.gz) overrides it. The rules around it (the fact of the way back, "it must have
-    /// arrived") are `Native`'s.
+    /// The step that switches to the ordered version. The default is the manager path: prepare the file, check it holds what the
+    /// command names, stop if the offer was withdrawn, answer the install step of the staged file. A kind that keeps versions side by
+    /// side (tar.gz) overrides it. The rules around it (the fact of the way back) are `Native`'s.
     ///
     /// # Errors
     /// The refusal of the system; `Cancelled` when the staged file was withdrawn.
-    fn apply(&self, order: &Order<'_>, root: RootRun<'_>) -> Result<(), OsRefusal> {
+    fn apply(&self, order: &Order<'_>) -> Result<PlanStep, OsRefusal> {
         let file = ready(self, order)?;
         if order.staged().withdrawn() {
             return Err(OsRefusal::cancelled());
         }
-        file.install(root)
+        file.install(order)
     }
 
     /// The versions of `name` the system still keeps beside the active one, which a downgrade may choose. The default keeps none.
@@ -108,25 +106,6 @@ pub trait PackageSystem: Send + Sync {
     /// The record of what is kept cannot be read or is damaged: never guessed.
     fn kept(&self, _name: &PackageName) -> Result<Vec<Version>, OsRefusal> {
         Ok(Vec::new())
-    }
-
-    /// Makes a KEPT older version of `name` the active one. A DOWNGRADE: a separate word the person chooses explicitly, never
-    /// called by a failed run (`Native::commit` and its put-back never reach it). Before switching the kind re-checks that the kept
-    /// version's recorded proof still matches what is kept; a kept version whose proof fails is refused, never activated. Fail closed:
-    /// the default is `Unsupported`.
-    ///
-    /// # Errors
-    /// `Unsupported` (the default), or the refusal of the system.
-    fn downgrade(
-        &self,
-        _name: &PackageName,
-        _to: &Version,
-        _root: RootRun<'_>,
-    ) -> Result<(), OsRefusal> {
-        Err(OsRefusal::unsupported(
-            "package.downgrade",
-            "this package system keeps no older version",
-        ))
     }
 
     /// Tidies what a finished switch leaves beside the active version `version`. It removes only what the kind's own record names,
@@ -188,20 +167,6 @@ pub trait PackageSystem: Send + Sync {
             "this system lists no installed packages",
         ))
     }
-
-    /// How this system installs several files in ONE run; `None`: it cannot.
-    fn together(&self) -> Option<&dyn Together> {
-        None
-    }
-}
-
-/// Pattern: Strategy - one run of the package manager for several files.
-pub trait Together {
-    /// Installs the files, named as [`Prepared::operand`] names them.
-    ///
-    /// # Errors
-    /// The package manager did not do it.
-    fn install(&self, files: &[&OsStr], root: RootRun<'_>) -> Result<(), OsRefusal>;
 }
 
 /// Pattern: RAII guard - a file that waits; dropping the value removes it.
@@ -212,14 +177,9 @@ pub trait Prepared {
     /// The file cannot be read.
     fn holds(&self) -> Result<(PackageName, Option<Version>), OsRefusal>;
 
-    /// Installs the file.
+    /// The install step of the file `order` carries (see [`Order::install_step`]). It runs nothing.
     ///
     /// # Errors
-    /// The package manager did not do it.
-    fn install(&self, root: RootRun<'_>) -> Result<(), OsRefusal>;
-
-    /// What the package manager is given for this file in a run of [`Together`].
-    fn operand(&self) -> Option<&OsStr> {
-        None
-    }
+    /// The system keeps no such step.
+    fn install(&self, order: &Order<'_>) -> Result<PlanStep, OsRefusal>;
 }

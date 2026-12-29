@@ -1,54 +1,8 @@
-//! Rows of the kit of the package kinds (feature `kit`): the spy on the elevated runs, the stage entry and the scratch folder.
+//! Rows of the kit of the package kinds (cfg `fs_os_fake`): the stage entry and the scratch folder.
 
 #![cfg(all(unix, fs_os_fake))]
-#![allow(clippy::result_large_err)]
 
-use std::sync::{Arc, Mutex};
-
-use fs_core_os::kit::{Agreeing, bench_folder, staged};
-use fs_core_os::{Argument, ElevatedRun, Ended, Privilege as _, TrustedTool};
-use fs_core_value::{CheckedName as _, PackageName};
-
-fn run() -> ElevatedRun {
-    let tool = TrustedTool::made_up_for_kit(std::path::Path::new("/usr/bin/apt-get"));
-    ElevatedRun::new(
-        tool,
-        vec![
-            Argument::Flag("remove"),
-            Argument::EndOfOptions,
-            Argument::Package(PackageName::parse("tasks").unwrap()),
-        ],
-    )
-    .expect("a tool of the system")
-}
-
-#[test]
-fn a_run_that_works_is_written_down_and_changes_the_pretended_system() {
-    let changed = Arc::new(Mutex::new(Vec::new()));
-    let seen = Arc::clone(&changed);
-    let host = Agreeing::new(move |args| seen.lock().unwrap().push(args.to_vec()));
-    let done = host.ask(&run()).expect("the person agrees");
-    assert_eq!(done.ended(), Ended::Succeeded);
-    let ran = host.ran();
-    assert_eq!(ran.len(), 1);
-    assert_eq!(ran[0].program, "/usr/bin/apt-get");
-    assert_eq!(ran[0].args, ["remove", "--", "tasks"]);
-    assert_eq!(ran[0].typed.len(), 3, "the typed arguments are kept");
-    assert_eq!(*changed.lock().unwrap(), [vec!["remove", "--", "tasks"]]);
-}
-
-#[test]
-fn a_failing_or_timing_out_run_is_written_down_and_changes_nothing() {
-    let changed = Arc::new(Mutex::new(0_u32));
-    let seen = Arc::clone(&changed);
-    let host = Agreeing::new(move |_| *seen.lock().unwrap() += 1);
-    host.fail();
-    assert_eq!(host.ask(&run()).unwrap().ended(), Ended::Failed);
-    host.time_out();
-    assert_eq!(host.ask(&run()).unwrap().ended(), Ended::TimedOut);
-    assert_eq!(host.ran().len(), 2, "both runs are on record");
-    assert_eq!(*changed.lock().unwrap(), 0, "neither changed the system");
-}
+use fs_core_os::kit::{bench_folder, staged};
 
 #[test]
 fn a_stage_entry_holds_exactly_the_bytes_it_was_made_of() {

@@ -1,11 +1,10 @@
-//! Pattern: Test double - the pretended package system of `native_world`: a file that waits, the run of several files, and the
-//! `PackageSystem` over the shared `World`.
+//! Pattern: Test double - the pretended package system of `native_world`: a file that waits, and the `PackageSystem` over the shared
+//! `World`. It answers steps and changes nothing: the run lives in the helper.
 
-use std::ffi::OsStr;
 use std::sync::{Arc, Mutex};
 
 use fs_core_os::{
-    OsRefusal, PackageSystem, PackageSystemName, Prepared, Presence, RootRun, Together,
+    Order, OsRefusal, PackageSystem, PackageSystemName, PlanStep, PlanSystem, Prepared, Presence,
 };
 use fs_core_value::CheckedName as _;
 use fs_core_value::{PackageName, Version};
@@ -39,28 +38,13 @@ impl Prepared for File<'_> {
         Ok((n, Version::parse(v).ok()))
     }
 
-    fn install(&self, _root: RootRun<'_>) -> Result<(), OsRefusal> {
-        let (n, v) = self.holds()?;
+    fn install(&self, order: &Order<'_>) -> Result<PlanStep, OsRefusal> {
         let mut world = self.of.0.lock().unwrap();
         world.installs += 1;
-        world.switch(n.as_str(), v)
-    }
-
-    fn operand(&self) -> Option<&OsStr> {
-        Some(OsStr::new(&self.text))
-    }
-}
-
-impl Together for Pretend {
-    fn install(&self, files: &[&OsStr], _root: RootRun<'_>) -> Result<(), OsRefusal> {
-        let mut world = self.0.lock().unwrap();
-        world.together_runs += 1;
-        for file in files {
-            let text = file.to_str().unwrap_or_default();
-            let (n, v) = text.split_once('|').unwrap_or_default();
-            world.switch(n, Version::parse(v).ok())?;
+        if std::mem::take(&mut world.fail) {
+            return Err(OsRefusal::failed("boom"));
         }
-        Ok(())
+        order.install_step(PlanSystem::Rpm)
     }
 }
 
@@ -93,37 +77,19 @@ impl PackageSystem for Pretend {
         }))
     }
 
-    fn remove(&self, name: &PackageName, _root: RootRun<'_>) -> Result<(), OsRefusal> {
+    fn remove(&self, name: &PackageName) -> Result<PlanStep, OsRefusal> {
         let mut world = self.0.lock().unwrap();
         world.removes += 1;
         if std::mem::take(&mut world.fail) {
             return Err(OsRefusal::failed("boom"));
         }
-        world.installed.remove(name.as_str());
-        Ok(())
+        Ok(PlanStep::Remove {
+            system: PlanSystem::Rpm,
+            name: name.clone(),
+        })
     }
 
     fn kept(&self, _name: &PackageName) -> Result<Vec<Version>, OsRefusal> {
         Ok(self.0.lock().unwrap().kept.clone())
-    }
-
-    fn downgrade(
-        &self,
-        name: &PackageName,
-        to: &Version,
-        _root: RootRun<'_>,
-    ) -> Result<(), OsRefusal> {
-        let mut world = self.0.lock().unwrap();
-        world.downgrades += 1;
-        world.installed.insert(name.as_str().to_owned(), to.clone());
-        Ok(())
-    }
-
-    fn together(&self) -> Option<&dyn Together> {
-        self.0
-            .lock()
-            .unwrap()
-            .at_once
-            .then_some(self as &dyn Together)
     }
 }

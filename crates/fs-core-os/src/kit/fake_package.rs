@@ -153,7 +153,7 @@ impl PackageSystem for FakePackageSystem {
         }
     }
 
-    fn remove(&self, _name: &PackageName, _root: crate::RootRun<'_>) -> Result<(), OsRefusal> {
+    fn remove(&self, _name: &PackageName) -> Result<crate::PlanStep, OsRefusal> {
         Err(OsRefusal::forbidden("the fake removes nothing"))
     }
 

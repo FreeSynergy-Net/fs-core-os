@@ -2,8 +2,8 @@
 
 use fs_core_os::{
     GROUP_KEY_MAX, GroupScheme, InstalledList, InstalledPackage, MAX_GROUPS, MAX_LISTED, Origin,
-    OsRefusal, OsRefusalKind, PackageGroup, PackageSystem, PackageSystemName, Prepared, Presence,
-    Reach, RootRun,
+    OsRefusal, OsRefusalKind, PackageGroup, PackageSystem, PackageSystemName, PlanStep, Prepared,
+    Presence, Reach,
 };
 use fs_core_value::{CheckedName as _, PackageName};
 
@@ -90,7 +90,7 @@ impl PackageSystem for Silent {
         Err(OsRefusal::unsupported("prepare", "silent"))
     }
 
-    fn remove(&self, _name: &PackageName, _root: RootRun<'_>) -> Result<(), OsRefusal> {
+    fn remove(&self, _name: &PackageName) -> Result<PlanStep, OsRefusal> {
         Err(OsRefusal::unsupported("remove", "silent"))
     }
 }

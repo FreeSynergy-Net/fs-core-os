@@ -1,6 +1,5 @@
 //! Floor rows of the rules around a package system, moved from `fs-lib-package-command` (tests/native.rs, tests/transaction.rs,
-//! fake/rules.rs, 24.12.2026). The assertions are the old ones; the entry point is now `Native` over a `PackageSystem` and an
-//! `Order` (the door that builds an order from a command text stays in `fs-module-packages` with its own tests).
+//! fake/rules.rs, 24.12.2026) and changed with the elevated run: the answer of `Native` is a list of typed plan steps, nothing runs.
 //!
 //! Pattern: Test (rows over `Native`) with the pretended package system of `native_world`.
 
@@ -8,11 +7,11 @@
 
 mod native_world;
 
-use fs_core_os::{Order, OsRefusalKind, Presence};
+use fs_core_os::{Order, OsRefusalKind, PlanStep, PlanSystem, Presence};
 use native_world::*;
 
 #[test]
-fn a_file_that_is_not_what_was_asked_never_reaches_the_package_manager() {
+fn a_file_that_is_not_what_was_asked_never_becomes_a_step() {
     let (native, world) = bench();
     for file in ["other|2.0.0", "tasks|1.0.0", "tasks|new", "tasks"] {
         let told = place(&native, file, two()).unwrap_err();
@@ -29,25 +28,38 @@ fn a_file_that_is_not_what_was_asked_never_reaches_the_package_manager() {
 }
 
 #[test]
-fn a_run_that_says_ok_must_have_arrived_and_the_fact_stays() {
-    for lands in [Lands::At(one()), Lands::Removed] {
-        let (native, world) = bench();
-        world
-            .0
-            .lock()
-            .unwrap()
-            .installed
-            .insert("tasks".into(), one());
-        world.0.lock().unwrap().lands = lands;
-        let told = place(&native, "tasks|2.0.0", two());
-        assert_eq!(told.unwrap_err().detail(), "not-as-asked");
-        assert_eq!(native.replaced(&name("tasks")), Some(at(one())));
-        assert_eq!(world.0.lock().unwrap().waiting, 0);
-    }
+fn a_placed_order_is_one_install_step_of_exactly_the_staged_bytes() {
+    let (native, world) = bench();
+    let bytes = staged("tasks|2.0.0");
+    let tasks = name("tasks");
+    let steps = native
+        .place(&Order::new(&tasks, two(), &bytes, ""))
+        .unwrap();
+    let [
+        PlanStep::Install {
+            system,
+            name: step_name,
+            version,
+            digest,
+            size,
+            staged: file,
+        },
+    ] = steps.as_slice()
+    else {
+        panic!("one install step, got {steps:?}");
+    };
+    assert_eq!(*system, PlanSystem::Rpm);
+    assert_eq!((step_name, version), (&tasks, &two()));
+    assert_eq!(digest.as_bytes(), bytes.digest());
+    assert_eq!(*size, 11);
+    assert_eq!(file.as_str(), format!("{digest}.rpm"));
+    // nothing ran: the pretended system still has nothing, and the way-back fact says what was there
+    assert!(world.0.lock().unwrap().installed.is_empty());
+    assert_eq!(native.replaced(&tasks), Some(Presence::Absent));
 }
 
 #[test]
-fn a_system_that_cannot_be_asked_or_a_cancel_starts_nothing() {
+fn a_system_that_cannot_be_asked_or_a_cancel_answers_no_step() {
     let (native, world) = bench();
     world.0.lock().unwrap().mute = true;
     assert_eq!(
@@ -59,7 +71,7 @@ fn a_system_that_cannot_be_asked_or_a_cancel_starts_nothing() {
     bytes.withdraw();
     let tasks = name("tasks");
     let told = native
-        .place(&Order::new(&tasks, one(), &bytes, ""), &agrees())
+        .place(&Order::new(&tasks, one(), &bytes, ""))
         .unwrap_err();
     assert_eq!(told.kind(), OsRefusalKind::Cancelled);
     let w = world.0.lock().unwrap();
@@ -68,21 +80,23 @@ fn a_system_that_cannot_be_asked_or_a_cancel_starts_nothing() {
 }
 
 #[test]
-fn the_way_back_never_downgrades_and_a_half_run_may_be_taken_away() {
+fn a_refused_order_keeps_the_earlier_fact_of_the_way_back() {
     let (native, world) = bench();
     let tasks = name("tasks");
-    place(&native, "tasks|1.0.0", one()).unwrap();
+    world
+        .0
+        .lock()
+        .unwrap()
+        .installed
+        .insert("tasks".into(), one());
     place(&native, "tasks|2.0.0", two()).unwrap();
-    // a way back to an older version is the person's decision, never done here
-    assert_eq!(
-        native
-            .go_back(&tasks, &at(one()), &agrees())
-            .unwrap_err()
-            .detail(),
-        "not-restored"
-    );
     assert_eq!(native.replaced(&tasks), Some(at(one())));
-    // a failed run that changed nothing keeps the earlier fact
+    world
+        .0
+        .lock()
+        .unwrap()
+        .installed
+        .insert("tasks".into(), two());
     world.0.lock().unwrap().fail = true;
     assert_eq!(
         place(&native, "tasks|3.0.0", v(3, 0, 0))
@@ -91,30 +105,55 @@ fn the_way_back_never_downgrades_and_a_half_run_may_be_taken_away() {
         "boom"
     );
     assert_eq!(native.replaced(&tasks), Some(at(one())));
-    assert_eq!(native.go_back(&tasks, &Presence::Absent, &agrees()), Ok(()));
-    // a failed run that left something behind keeps what was there before it: nothing
-    world.0.lock().unwrap().installed.clear();
-    {
-        let mut w = world.0.lock().unwrap();
-        w.fail = true;
-        w.half = Some(two());
-    }
-    assert!(place(&native, "tasks|2.0.0", two()).is_err());
-    assert_eq!(native.replaced(&tasks), Some(Presence::Absent));
-    // the removal does not go through: the fact stays and the answer says so
-    world.0.lock().unwrap().fail = true;
-    assert_eq!(
-        native.remove(&tasks, &agrees()).unwrap_err().detail(),
-        "boom"
-    );
-    assert_eq!(native.remove(&tasks, &agrees()), Ok(()));
-    assert_eq!(world.0.lock().unwrap().installed.get("tasks"), None);
 }
 
 #[test]
-fn a_removal_of_what_is_not_installed_is_not_found() {
+fn the_way_back_never_downgrades_and_a_first_install_goes_back_by_a_remove_step() {
     let (native, world) = bench();
-    let told = native.remove(&name("tasks"), &agrees()).unwrap_err();
+    let tasks = name("tasks");
+    world
+        .0
+        .lock()
+        .unwrap()
+        .installed
+        .insert("tasks".into(), two());
+    // a way back to an older version is the person's decision, never answered here
+    assert_eq!(
+        native.go_back(&tasks, &at(one())).unwrap_err().detail(),
+        "not-restored"
+    );
+    // a way back to "absent" is ONE remove step, of an installed name only
+    assert_eq!(
+        native.go_back(&tasks, &Presence::Absent),
+        Ok(vec![PlanStep::Remove {
+            system: PlanSystem::Rpm,
+            name: tasks.clone()
+        }])
+    );
+    world.0.lock().unwrap().installed.clear();
+    assert_eq!(native.go_back(&tasks, &Presence::Absent), Ok(Vec::new()));
+}
+
+#[test]
+fn a_removal_is_one_remove_step_and_only_of_what_is_installed() {
+    let (native, world) = bench();
+    let tasks = name("tasks");
+    let told = native.remove(&tasks).unwrap_err();
     assert_eq!(told.kind(), OsRefusalKind::NotFound);
     assert_eq!(world.0.lock().unwrap().removes, 0);
+    world
+        .0
+        .lock()
+        .unwrap()
+        .installed
+        .insert("tasks".into(), one());
+    assert_eq!(
+        native.remove(&tasks),
+        Ok(PlanStep::Remove {
+            system: PlanSystem::Rpm,
+            name: tasks.clone()
+        })
+    );
+    world.0.lock().unwrap().fail = true;
+    assert_eq!(native.remove(&tasks).unwrap_err().detail(), "boom");
 }

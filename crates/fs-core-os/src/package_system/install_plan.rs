@@ -359,8 +359,6 @@ fn parse_step(step: &toml::Table) -> Result<PlanStep, PlanRefusal> {
 mod tests {
     use super::*;
 
-    const DIGEST: &str = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
-
     fn plan_text(step: &str) -> String {
         format!(
             "format = \"fs-install-plan/1\"\nnonce = \"000102030405060708090a0b0c0d0e0f\"\nboot = \"boot1\"\nexpires = 600\n\n[[step]]\n{step}"
@@ -384,7 +382,6 @@ mod tests {
         assert_eq!(plan.boot().as_str(), "boot1");
         assert_eq!(plan.expires().elapsed().as_secs(), 600);
         assert_eq!(InstallPlan::parse(&plan.to_bytes()), Ok(plan));
-        assert!(DIGEST.len() == 64);
     }
 
     #[test]
@@ -423,7 +420,7 @@ mod tests {
     #[test]
     fn a_wrong_format_a_duplicate_key_and_no_steps_are_refused() {
         assert_eq!(refused(&plan_text(INSTALL).replace("plan/1", "plan/2")), PlanRefusal::Format);
-        assert_eq!(refused(&format!("{}nonce = \"x\"\n", plan_text(INSTALL))), PlanRefusal::NotToml);
+        assert_eq!(refused(&plan_text(INSTALL).replace("expires = 600", "expires = 600\nnonce = \"x\"")), PlanRefusal::NotToml);
         assert_eq!(
             refused("format = \"fs-install-plan/1\"\nnonce = \"000102030405060708090a0b0c0d0e0f\"\nboot = \"b\"\nexpires = 1\n"),
             PlanRefusal::NoSteps
@@ -432,7 +429,11 @@ mod tests {
 
     #[test]
     fn too_many_steps_and_too_many_bytes_are_refused() {
-        let many = (0..=MAX_STEPS).map(|_| format!("\n[[step]]\n{INSTALL}")).collect::<String>();
+        let many = (0..=MAX_STEPS).fold(String::new(), |mut text, _| {
+            text.push_str("\n[[step]]\n");
+            text.push_str(INSTALL);
+            text
+        });
         let head = "format = \"fs-install-plan/1\"\nnonce = \"000102030405060708090a0b0c0d0e0f\"\nboot = \"b\"\nexpires = 1\n";
         assert_eq!(refused(&format!("{head}{many}")), PlanRefusal::TooManySteps);
         assert_eq!(InstallPlan::parse(&vec![b' '; MAX_PLAN_BYTES + 1]), Err(PlanRefusal::TooBig));

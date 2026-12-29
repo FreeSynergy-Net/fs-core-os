@@ -5,7 +5,7 @@
 
 #![cfg(all(fs_os_fake, unix))]
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use fs_core_value::{CheckedName as _, PackageName};
 use fs_os_contract::kit::{FakeSealed, bench_folder};

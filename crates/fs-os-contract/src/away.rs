@@ -93,6 +93,8 @@ pub enum RefusedReason {
     NotInPackage,
     /// The recipe or the order is not what the contract accepts.
     BadRecipe,
+    /// The program already runs sealed: a second live run is refused, never replaced.
+    Busy,
 }
 
 impl RefusedReason {
@@ -120,6 +122,7 @@ impl RefusedReason {
             Self::NeedsNotMet => "needs-not-met",
             Self::NotInPackage => "not-in-package",
             Self::BadRecipe => "bad-recipe",
+            Self::Busy => "busy",
         }
     }
 }

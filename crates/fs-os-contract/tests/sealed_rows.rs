@@ -13,6 +13,7 @@ use fs_os_contract::kit::{FakeSealed, bench_folder};
 use fs_os_contract::{
     AwayReason, InstallScope, Network, OsNode as _, PackageFiles, Piece, Pieces, RecipeArg,
     Refusal, RefusedReason, RootNode, RunId, SampleFile, SealedOrder, StartRecipe, start_sealed,
+    sweep_sealed,
 };
 
 const EXE: &str = "/usr/libexec/freesynergy/programs/demo/demo";
@@ -57,8 +58,19 @@ fn full() -> FakeSealed {
     FakeSealed::new(Ok(Pieces::FLOOR))
 }
 
+/// No profile folder is left; the lock file of a program stays (it is never removed while a start may take it).
 fn empty(path: &Path) -> bool {
-    std::fs::read_dir(path).unwrap().next().is_none()
+    std::fs::read_dir(path)
+        .unwrap()
+        .flatten()
+        .all(|entry| entry.file_name().to_string_lossy().ends_with(".lock"))
+}
+
+fn order_run(run: &str) -> SealedOrder {
+    SealedOrder {
+        run: RunId::parse(run).unwrap(),
+        ..order()
+    }
 }
 
 #[test]
@@ -140,8 +152,13 @@ fn the_profile_is_private_seeded_from_the_sample_only_and_the_environment_is_fix
     let family = full();
     let run = start_sealed(&family, &order(), &files(), &parent).unwrap();
     let profile = run.profile().to_owned();
-    assert_eq!(profile, parent.join("sealed-demo"));
-    for folder in [&profile, &profile.join("home"), &profile.join("sample")] {
+    assert_eq!(profile, parent.join("sealed-demo-run-1"));
+    for folder in [
+        &profile,
+        &profile.join("home"),
+        &profile.join("sample"),
+        &profile.join("run"),
+    ] {
         let mode = std::fs::metadata(folder).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o700, "{}", folder.display());
     }
@@ -172,11 +189,13 @@ fn the_profile_is_private_seeded_from_the_sample_only_and_the_environment_is_fix
             "XDG_DATA_HOME",
             "XDG_CACHE_HOME",
             "XDG_STATE_HOME",
+            "XDG_RUNTIME_DIR",
+            "PATH",
             "LANG"
         ]
     );
     for (name, value) in plan.env() {
-        if name != "LANG" {
+        if name != "LANG" && name != "PATH" {
             assert!(Path::new(value).starts_with(&profile), "{name:?}");
         }
     }
@@ -184,30 +203,79 @@ fn the_profile_is_private_seeded_from_the_sample_only_and_the_environment_is_fix
 }
 
 #[test]
-fn a_leftover_profile_is_removed_first_and_a_link_in_its_place_is_unlinked_never_followed() {
+fn a_second_live_run_is_refused_and_never_touches_the_first_runs_profile() {
     let (_bench, parent) = parent();
-    let profile = parent.join("sealed-demo");
-    std::fs::create_dir_all(profile.join("deep")).unwrap();
-    std::fs::write(profile.join("deep/old"), b"old").unwrap();
-    let run = start_sealed(&full(), &order(), &files(), &parent).unwrap();
-    assert!(!profile.join("deep").exists(), "the leftover is gone");
-    drop(run);
+    let first = start_sealed(&full(), &order_run("run-1"), &files(), &parent).unwrap();
+    std::fs::write(first.profile().join("home/live"), b"live").unwrap();
+    let refused = start_sealed(&full(), &order_run("run-2"), &files(), &parent)
+        .err()
+        .unwrap();
+    assert_eq!(refused, Refusal::Refused(RefusedReason::Busy));
+    assert!(first.profile().join("home/live").exists());
+    assert!(!parent.join("sealed-demo-run-2").exists());
+    let again = start_sealed(&full(), &order_run("run-1"), &files(), &parent)
+        .err()
+        .unwrap();
+    assert_eq!(again, Refusal::Refused(RefusedReason::Busy));
+    let profile = first.profile().to_owned();
+    drop(first);
     assert!(!profile.exists());
+    let second = start_sealed(&full(), &order_run("run-2"), &files(), &parent).unwrap();
+    assert_ne!(second.profile(), profile);
+}
+
+#[test]
+fn a_folder_or_a_link_in_the_place_of_the_profile_is_refused_and_never_followed() {
+    let (_bench, parent) = parent();
+    let profile = parent.join("sealed-demo-run-1");
+    std::fs::create_dir(&profile).unwrap();
+    std::fs::write(profile.join("old"), b"old").unwrap();
+    let refused = start_sealed(&full(), &order(), &files(), &parent)
+        .err()
+        .unwrap();
+    assert_eq!(refused, Refusal::Refused(RefusedReason::AlreadyThere));
+    assert!(
+        profile.join("old").exists(),
+        "a folder that is not ours stays"
+    );
+    std::fs::remove_dir_all(&profile).unwrap();
     let target = parent.join("precious");
     std::fs::create_dir(&target).unwrap();
     std::fs::write(target.join("keep"), b"keep").unwrap();
     std::os::unix::fs::symlink(&target, &profile).unwrap();
-    let run = start_sealed(&full(), &order(), &files(), &parent).unwrap();
+    let refused = start_sealed(&full(), &order(), &files(), &parent)
+        .err()
+        .unwrap();
+    assert_eq!(refused, Refusal::Refused(RefusedReason::AlreadyThere));
+    assert!(target.join("keep").exists());
+}
+
+#[test]
+fn the_sweep_removes_only_profiles_whose_lock_is_free_and_unlinks_links_never_following() {
+    let (_bench, parent) = parent();
+    let live = start_sealed(&full(), &order_run("run-1"), &files(), &parent).unwrap();
+    // a dead run: a profile with a free lock and content
+    let dead = parent.join("sealed-other-run-9");
+    std::fs::create_dir_all(dead.join("deep")).unwrap();
+    std::fs::write(dead.join("lock"), b"").unwrap();
+    std::fs::write(dead.join("deep/old"), b"old").unwrap();
+    // a start in progress: no lock file yet
+    let starting = parent.join("sealed-new-run-2");
+    std::fs::create_dir(&starting).unwrap();
+    // a link in a profile place
+    let target = parent.join("precious");
+    std::fs::create_dir(&target).unwrap();
+    std::fs::write(target.join("keep"), b"keep").unwrap();
+    std::os::unix::fs::symlink(&target, parent.join("sealed-link-run-3")).unwrap();
+    assert_eq!(sweep_sealed(&parent), Ok(2));
+    assert!(!dead.exists());
+    assert!(!parent.join("sealed-link-run-3").exists());
     assert!(
         target.join("keep").exists(),
         "the target of a link is never touched"
     );
-    assert!(
-        !std::fs::symlink_metadata(run.profile())
-            .unwrap()
-            .file_type()
-            .is_symlink()
-    );
+    assert!(starting.exists(), "a start in progress stays");
+    assert!(live.profile().exists(), "a live run stays");
 }
 
 #[test]

@@ -1,13 +1,13 @@
 //! The sealed start: a program of the person started in a throwaway profile, confined, with nothing of the person's own.
 //!
 //! Pattern: Template Method + Null Object + RAII guard - [`start_sealed`] is the fixed procedure (order checked, leftover profile
-//! removed, profile made private, seeded from the sample data only, family asked to confine and start, guard returned); a family writes
+//! made new, locked, made private, seeded from the sample data only, family asked to confine and start, guard returned); a family writes
 //! only `ways` and `launch`. Every default answers `Away`, so a family without a way is refused, never started with less. The part is
 //! SEALED: no other crate can hand the door a pretended sealed start. The door decides WHO may ask (a person in person, never an AI,
 //! a run or a bot); this part decides only that what is started is what the recipe and the package say.
 
 use std::ffi::OsString;
-use std::fs;
+use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 
 use super::sealed_order::{SealedOrder, SealedPlan};
@@ -55,6 +55,10 @@ pub trait SealedStartPart: Sealed {
 pub struct SealedRun {
     process: Option<Box<dyn SealedProcess>>,
     profile: PathBuf,
+    // held until the guard is gone (a killed process frees them): the lock of the run, which the sweep reads, and the lock of the program,
+    // which keeps a second run of the same program out. Fields drop after `end`, so the profile is deleted while both are still held.
+    _run_lock: File,
+    _program_lock: File,
 }
 
 impl SealedRun {
@@ -127,7 +131,8 @@ fn seed(order: &SealedOrder, sample: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// The whole environment of the process: a fresh HOME and the four XDG folders inside the profile, a fixed language, nothing else.
+/// The whole environment of the process: a fresh HOME, the four XDG folders and an own runtime folder inside the profile, a fixed PATH
+/// and language, nothing else.
 fn environment(profile: &Path) -> Vec<(OsString, OsString)> {
     let at = |name: &str| profile.join(name).into_os_string();
     vec![
@@ -136,6 +141,8 @@ fn environment(profile: &Path) -> Vec<(OsString, OsString)> {
         ("XDG_DATA_HOME".into(), at("home/data")),
         ("XDG_CACHE_HOME".into(), at("home/cache")),
         ("XDG_STATE_HOME".into(), at("home/state")),
+        ("XDG_RUNTIME_DIR".into(), at("run")),
+        ("PATH".into(), "/usr/bin:/bin".into()),
         ("LANG".into(), "C".into()),
     ]
 }
@@ -147,6 +154,7 @@ fn make_home(profile: &Path) -> std::io::Result<()> {
         "home/data",
         "home/cache",
         "home/state",
+        "run",
     ] {
         make_private_folder(&profile.join(name))?;
     }
@@ -170,13 +178,78 @@ fn private_parent(parent: &Path) -> Answer<()> {
     Ok(())
 }
 
+/// The name every sealed profile folder starts with.
+const PROFILE_PREFIX: &str = "sealed-";
+/// The file in a profile that its run holds locked; a profile whose lock is free belongs to no live run.
+const RUN_LOCK: &str = "lock";
+
+/// Opens (makes, if needed) a lock file and takes the exclusive lock without waiting. A link in the place of the file is refused.
+fn take_lock(path: &Path) -> Answer<File> {
+    if fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink()) {
+        return Err(Refusal::Refused(RefusedReason::SymbolicLink));
+    }
+    let file = fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path)
+        .map_err(|_| Refusal::Refused(RefusedReason::Unlookable))?;
+    match file.try_lock() {
+        Ok(()) => Ok(file),
+        Err(fs::TryLockError::WouldBlock) => Err(Refusal::Refused(RefusedReason::Busy)),
+        Err(fs::TryLockError::Error(_)) => Err(Refusal::Refused(RefusedReason::Unlookable)),
+    }
+}
+
+/// Removes the profiles that no live run holds: every `sealed-*` entry of `parent` whose run lock is free (a run that was killed, a stop
+/// that failed). Run it when the door starts. A profile whose lock is held, or that has no lock file yet (a start in progress), stays.
+/// Returns how many it removed.
+///
+/// # Errors
+/// `parent` is not a private folder; a profile that cannot be removed refuses with `AlreadyThere` after the others were handled.
+pub fn sweep_sealed(parent: &Path) -> Answer<u32> {
+    private_parent(parent)?;
+    let entries = fs::read_dir(parent).map_err(|_| Refusal::Refused(RefusedReason::Unlookable))?;
+    let (mut removed, mut stuck) = (0_u32, false);
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let path = entry.path();
+        if !name.to_string_lossy().starts_with(PROFILE_PREFIX)
+            || name.to_string_lossy().ends_with(".lock")
+        {
+            continue;
+        }
+        let Ok(meta) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if meta.is_dir() {
+            let Ok(lock) = fs::File::open(path.join(RUN_LOCK)) else {
+                continue;
+            };
+            if lock.try_lock().is_err() {
+                continue;
+            }
+        }
+        if remove_profile(&path).is_ok() {
+            removed += 1;
+        } else {
+            stuck = true;
+        }
+    }
+    if stuck {
+        return Err(Refusal::Refused(RefusedReason::AlreadyThere));
+    }
+    Ok(removed)
+}
+
 /// Starts the program of `order` sealed: the procedure the family cannot skip. `files` is the list the system's own record gives for the
 /// package (`package.files`, never from the caller); the executable must be one of them. `parent` is a folder private to the person (a folder, not a link, closed to group and others).
-/// A leftover profile of this program is removed first, and the start is refused while it cannot be removed.
+/// The profile is `sealed-<program>-<run>`, so a second start never touches the first run's profile; a second LIVE run of the same program
+/// is refused (`Refused(busy)`) through a lock the guard holds. Leftovers of dead runs are removed by [`sweep_sealed`].
 ///
 /// # Errors
 /// `Away` without a way, `Refused(bad-recipe)`, `Refused(not-in-package)`, `Refused(needs-not-met)` when the family cannot give every
-/// piece the start needs, `Refused(already-there)` for a leftover that cannot be removed, or the refusal of the family; after any
+/// piece the start needs, `Refused(busy)` while the program runs sealed, `Refused(already-there)` for a profile that cannot be made, or the refusal of the family; after any
 /// refusal nothing of the profile is left.
 pub fn start_sealed(
     part: &(impl SealedStartPart + ?Sized),
@@ -196,11 +269,25 @@ pub fn start_sealed(
         return Err(Refusal::Refused(RefusedReason::NotInPackage));
     }
     private_parent(parent)?;
-    let profile = parent.join(format!("sealed-{}", order.program.as_str()));
-    remove_profile(&profile)?;
-    let made = make_private_folder(&profile)
-        .and_then(|()| make_home(&profile))
-        .and_then(|()| seed(order, &profile.join("sample")));
+    let program_lock =
+        take_lock(&parent.join(format!("{PROFILE_PREFIX}{}.lock", order.program.as_str())))?;
+    let profile = parent.join(format!(
+        "{PROFILE_PREFIX}{}-{}",
+        order.program.as_str(),
+        order.run.as_str()
+    ));
+    // the name is new (the run id is new); a folder already there is not ours to reuse or delete here
+    if make_private_folder(&profile).is_err() {
+        return Err(Refusal::Refused(RefusedReason::AlreadyThere));
+    }
+    let run_lock = match take_lock(&profile.join(RUN_LOCK)) {
+        Ok(file) => file,
+        Err(refusal) => {
+            let _ = remove_profile(&profile);
+            return Err(refusal);
+        }
+    };
+    let made = make_home(&profile).and_then(|()| seed(order, &profile.join("sample")));
     if made.is_err() {
         let _ = remove_profile(&profile);
         return Err(Refusal::Refused(RefusedReason::AlreadyThere));
@@ -225,6 +312,8 @@ pub fn start_sealed(
         Ok(process) => Ok(SealedRun {
             process: Some(process),
             profile,
+            _run_lock: run_lock,
+            _program_lock: program_lock,
         }),
         Err(refusal) => {
             let _ = remove_profile(&profile);

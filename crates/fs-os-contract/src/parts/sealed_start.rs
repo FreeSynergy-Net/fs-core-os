@@ -108,6 +108,7 @@ fn remove_profile(profile: &Path) -> Answer<()> {
 }
 
 fn make_private_folder(path: &Path) -> std::io::Result<()> {
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut builder = fs::DirBuilder::new();
     #[cfg(unix)]
     std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);

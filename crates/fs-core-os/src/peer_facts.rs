@@ -20,7 +20,7 @@ enum Kind {
     Sid(Vec<u8>),
 }
 
-/// The longest security identifier, in bytes (SECURITY_MAX_SID_SIZE), and in hex digits.
+/// The longest security identifier, in bytes (`SECURITY_MAX_SID_SIZE`), and in hex digits.
 #[cfg(any(windows, fs_os_fake))]
 const SID_MAX: usize = 68;
 const SID_LEN_HEX_MAX: usize = 68 * 2;

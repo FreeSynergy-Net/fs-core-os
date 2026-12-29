@@ -43,7 +43,7 @@ pub use place_refusal::PlaceRefusal;
 pub use plain_name::{NAME_MAX, NameProblem};
 pub use presence::{PACKAGE_STATE, Presence, SystemVersion};
 pub use privilege::{
-    ALLOWED_FLAGS, ElevatedRun, ElevationEnd, ElevationStage, Ended, Privilege, RootRun,
+    ALLOWED_FLAGS, ElevatedRun, ElevationEnd, ElevationStage, Ended, Privilege, RootRun, START_ENV,
 };
 pub use run_output::{BUFFER_BYTES, Finished, MAX_BYTES, MAX_LINES, RunOutput, TailBuffer};
 pub use staged::Staged;

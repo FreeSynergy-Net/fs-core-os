@@ -38,8 +38,8 @@ pub use package_system::{
     Ended, Fact, Fingerprint, Finished, InstallScope, KeyId, Launch, MAX_BYTES, MAX_FILES,
     MAX_LINES, NAME_MAX, Native, Order, Origin, OsRefusal, OsRefusalKind, PACKAGE_STATE,
     PackageFiles, PackageSystem, PackageSystemName, PackageWork, PlaceRefusal, Prepared, Presence,
-    PrivatePath, Privilege, RepoId, RootRun, RunOutput, SignatureClaim, Staged, SystemVersion,
-    TailBuffer, Together, parts_are_plain,
+    PrivatePath, Privilege, RepoId, RootRun, RunOutput, START_ENV, SignatureClaim, Staged,
+    SystemVersion, TailBuffer, Together, parts_are_plain,
 };
 pub use package_system::{
     GROUP_KEY_MAX, GroupScheme, InstalledList, InstalledPackage, MAX_GROUPS, MAX_LISTED,

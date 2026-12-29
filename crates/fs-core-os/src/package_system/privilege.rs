@@ -11,6 +11,23 @@ use super::OsRefusal;
 use super::{Argument, Finished};
 use crate::parts::TrustedTool;
 
+/// The names of the environment variables an elevation prompt gets, and no others (the environment of the caller is cleared; a
+/// family adds only a fixed `PATH` of its own): the prompt finds its session through them. The list is data of the contract, so every
+/// family hands over the same set.
+pub const START_ENV: &[&str] = &[
+    "HOME",
+    "USER",
+    "LANG",
+    "LC_ALL",
+    "XDG_RUNTIME_DIR",
+    "XDG_CONFIG_HOME",
+    "XDG_DATA_HOME",
+    "XDG_CACHE_HOME",
+    "DISPLAY",
+    "WAYLAND_DISPLAY",
+    "DBUS_SESSION_BUS_ADDRESS",
+];
+
 /// Pattern: Value Object - what one run of a program ended with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]

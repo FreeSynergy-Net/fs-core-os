@@ -1,4 +1,4 @@
-//! Rows of the folder owner values: the powerful accounts can never be the owner of a module's folder.
+//! Rows of the folder owner values: only the shape of an ordinary account is an owner of a module's folder.
 //!
 //! Pattern: Table of rows over the value constructors.
 
@@ -11,8 +11,31 @@ fn root_is_never_an_account() {
 }
 
 #[test]
-fn the_powerful_windows_accounts_are_refused() {
-    for sid in ["S-1-5-18", "S-1-5-19", "S-1-5-20", "S-1-5-32-544"] {
+fn the_nobody_value_is_never_an_account() {
+    assert_eq!(OsAccount::unix(u32::MAX), Err(RefusedReason::WrongKind));
+}
+
+#[test]
+fn the_built_in_windows_accounts_are_refused_whatever_the_spelling() {
+    for sid in [
+        "S-1-5-18",
+        "S-1-5-19",
+        "S-1-5-20",
+        "S-1-5-32-544",
+        "S-1-5-32-551",
+        "S-1-5-32-0544",
+        "S-1-5-018",
+        "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464",
+        "S-1-1-0",
+        "S-1-5-11",
+        "S-1-5-21-1-2-3-500",
+        "S-1-5-21-1-2-3-999",
+        "S-1-5-21-1-2-3-01001",
+        "S-1-5-21-01-2-3-1001",
+        "S-1-5-21-1-2-3-4294967296",
+        "S-1-5-21-1-2-1001",
+        "S-1-5-21-1-2-3-4-1001",
+    ] {
         assert_eq!(
             OsAccount::windows_sid(sid),
             Err(RefusedReason::WrongKind),
@@ -28,9 +51,9 @@ fn a_text_that_is_no_sid_is_refused() {
         "S-1",
         "S--1-5",
         "S-1-5-x",
-        "X-1-5-21-1",
-        "S-1-5-21-1-2-3 ",
-        &format!("S-1-5-{}", "9".repeat(100)),
+        "X-1-5-21-1-2-3-1001",
+        "S-1-5-21-1-2-3-1001 ",
+        "s-1-5-21-1-2-3-1001",
     ] {
         assert!(OsAccount::windows_sid(text).is_err(), "{text:?}");
     }

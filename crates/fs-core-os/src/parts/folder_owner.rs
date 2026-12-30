@@ -1,7 +1,7 @@
 //! Whose private folder it must be: this node's user, or the one OS account of a module's service.
 //!
 //! Pattern: Value Object - an account is made by a family from what its OS calls an account (a unix user id, a Windows SID) and is checked when
-//! it is made: the all-powerful accounts (root, the SYSTEM family) can never be the owner of a module's folder. Nobody outside the family reads
+//! it is made: only the shape of an ordinary account is allowed, so root and the built-in Windows accounts can never be the owner of a module's folder. Nobody outside the family reads
 //! the account as anything but an opaque value.
 
 use crate::away::RefusedReason;
@@ -16,35 +16,49 @@ enum Kind {
     Windows(String),
 }
 
-/// The accounts a module's folder may never belong to: SYSTEM, LOCAL SERVICE, NETWORK SERVICE and the built-in Administrators group.
-const WINDOWS_POWERFUL: [&str; 4] = ["S-1-5-18", "S-1-5-19", "S-1-5-20", "S-1-5-32-544"];
+/// The lowest relative id of an ordinary person or service account of a Windows machine or domain (everything below is built in).
+const FIRST_ORDINARY_RID: u32 = 1000;
+
+/// The unix id that means "no user" in some calls (`-1`); never an account.
+const UNIX_NO_USER: u32 = u32::MAX;
+
+/// A decimal number as the OS writes it: digits only, no leading zero (`0` itself is allowed), fitting 32 bits.
+fn plain_u32(text: &str) -> Option<u32> {
+    let digits = !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
+    let leading_zero = text.len() > 1 && text.starts_with('0');
+    if digits && !leading_zero {
+        text.parse().ok()
+    } else {
+        None
+    }
+}
 
 impl OsAccount {
     /// A unix account by user id.
     ///
     /// # Errors
-    /// `WrongKind` for user id 0 (root).
+    /// `WrongKind` for user id 0 (root) and for `u32::MAX` (the "no user" value).
     pub const fn unix(uid: u32) -> Result<Self, RefusedReason> {
-        if uid == 0 {
+        if uid == 0 || uid == UNIX_NO_USER {
             return Err(RefusedReason::WrongKind);
         }
         Ok(Self(Kind::Unix(uid)))
     }
 
-    /// A Windows account by SID text (`S-1-5-21-...`).
+    /// A Windows account by SID text. ONLY the shape of an ordinary account is allowed: `S-1-5-21-<a>-<b>-<c>-<rid>` (a machine or domain
+    /// authority, three numbers, then a relative id of 1000 or more), every number written plainly (no leading zero, at most 32 bits). Every
+    /// built-in or service SID (SYSTEM, the services, `S-1-5-32-*` groups, `S-1-5-80-*`, Everyone, Authenticated Users, ...) has another shape and is
+    /// refused by being outside this one, never by a list of names.
     ///
     /// # Errors
-    /// `WrongKind` for text that is not a SID (`S-`, a revision, then dash-separated decimal numbers, at most 15 parts, 96 characters) and
-    /// for the powerful accounts (SYSTEM, LOCAL SERVICE, NETWORK SERVICE, Administrators).
+    /// `WrongKind` for any other text.
     pub fn windows_sid(sid: &str) -> Result<Self, RefusedReason> {
         let parts: Vec<&str> = sid.split('-').collect();
-        let numbers_ok = parts.len() >= 3
-            && parts.len() <= 17
-            && parts[0] == "S"
-            && parts[1..]
-                .iter()
-                .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()));
-        if !numbers_ok || sid.len() > 96 || WINDOWS_POWERFUL.contains(&sid) {
+        let shaped = parts.len() == 8
+            && parts[..4] == ["S", "1", "5", "21"]
+            && parts[4..7].iter().all(|part| plain_u32(part).is_some())
+            && plain_u32(parts[7]).is_some_and(|rid| rid >= FIRST_ORDINARY_RID);
+        if !shaped {
             return Err(RefusedReason::WrongKind);
         }
         Ok(Self(Kind::Windows(sid.to_owned())))

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added (AI-written, Claude Sonnet 5.5; security class; breaking for every screen family, so the next tag is 0.2.0): `ScreenPart::window_of(&ProgramName)` answers OUR newest window of a program (`Refused(gone)` while none is open; never a foreign window; the caller polls and asks consent only after the window was found), the values `ProgramName` and `WindowSize`, and `WindowFacts` carries `program` (`Some` only for our windows) and `size`; `WindowFacts` is `non_exhaustive` with `WindowFacts::new`. `grab` reads the facts twice and answers `Refused(gone)` when program or size changed between the looks. The fake screen answers `window_of`; rows in `tests/window_rows.rs`.
+- Added (AI-written, Claude Sonnet 5.5; security class; breaking for every screen family, so the next tag is 0.2.0): `ScreenPart::window_of(&ProgramName)` answers OUR newest window of a program (`Refused(gone)` while none is open; never a foreign window; the caller polls and asks consent only after the window was found), the values `ProgramName` and `WindowSize`, and `WindowFacts` carries `program` (`Some` only for our windows) and `size`; `WindowFacts` has private fields, read through getters, and is made only by `WindowFacts::new` (a foreign window gets no program there). `grab` reads the facts twice and answers `Refused(gone)` when owner, program or size changed between the looks. The fake screen answers `window_of`; rows in `tests/window_rows.rs`.
 
 ## 0.1.1
 

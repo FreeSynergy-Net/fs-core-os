@@ -166,23 +166,25 @@ fn window_holds(part: &(impl ScreenPart + ?Sized), spent: &Spent) -> Answer<Opti
         return Ok(None);
     };
     let facts = part.window_facts(window)?;
-    if spent.kind() == ConsentKind::OwnWindow && facts.owner != WindowOwner::Ours {
+    if spent.kind() == ConsentKind::OwnWindow && facts.owner() != WindowOwner::Ours {
         return Err(Refusal::Refused(RefusedReason::NotOurWindow));
     }
-    if facts.view == WindowView::Minimized {
+    if facts.view() == WindowView::Minimized {
         return Err(Refusal::Refused(RefusedReason::Minimized));
     }
-    if facts.view == WindowView::Covered && facts.grab != WindowGrab::OwnBuffer {
+    if facts.view() == WindowView::Covered && facts.grab() != WindowGrab::OwnBuffer {
         return Err(Refusal::Refused(RefusedReason::Covered));
     }
     Ok(Some(facts))
 }
 
-/// The id may be reused between the two looks: the program and the size must be the same, else the window is gone.
+/// The id may be reused between the two looks: the owner, the program and the size must be the same, else the window is gone.
 fn same_window(before: Option<WindowFacts>, after: Option<WindowFacts>) -> Answer<()> {
     match (before, after) {
         (Some(first), Some(second))
-            if first.program != second.program || first.size != second.size =>
+            if first.owner() != second.owner()
+                || first.program() != second.program()
+                || first.size() != second.size() =>
         {
             Err(Refusal::Refused(RefusedReason::Gone))
         }

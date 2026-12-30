@@ -101,20 +101,15 @@ pub enum WindowGrab {
     Region,
 }
 
-/// What the OS knows about one window, measured by the part (never read from a title).
+/// What the OS knows about one window, measured by the part (never read from a title). The fields are private: the only way to make
+/// the facts is [`WindowFacts::new`], which gives a foreign window no program name, so no family can name a foreign window afterwards.
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[non_exhaustive]
 pub struct WindowFacts {
-    /// Whose window it is.
-    pub owner: WindowOwner,
-    /// What can be seen of it.
-    pub view: WindowView,
-    /// How the way reads it.
-    pub grab: WindowGrab,
-    /// The program of the window: `Some` only when the window is ours (a foreign window never carries a name).
-    pub program: Option<ProgramName>,
-    /// The size of the window.
-    pub size: WindowSize,
+    owner: WindowOwner,
+    view: WindowView,
+    grab: WindowGrab,
+    program: Option<ProgramName>,
+    size: WindowSize,
 }
 
 impl WindowFacts {
@@ -139,6 +134,36 @@ impl WindowFacts {
             program,
             size,
         }
+    }
+
+    /// Whose window it is.
+    #[must_use]
+    pub const fn owner(&self) -> WindowOwner {
+        self.owner
+    }
+
+    /// What can be seen of it.
+    #[must_use]
+    pub const fn view(&self) -> WindowView {
+        self.view
+    }
+
+    /// How the way reads it.
+    #[must_use]
+    pub const fn grab(&self) -> WindowGrab {
+        self.grab
+    }
+
+    /// The program of the window: `Some` only when the window is ours (a foreign window never carries a name).
+    #[must_use]
+    pub const fn program(&self) -> Option<&ProgramName> {
+        self.program.as_ref()
+    }
+
+    /// The size of the window.
+    #[must_use]
+    pub const fn size(&self) -> WindowSize {
+        self.size
     }
 }
 

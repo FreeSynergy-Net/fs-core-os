@@ -59,7 +59,7 @@ fn a_foreign_window_is_never_found_and_never_carries_a_name() {
         Err(Refusal::Refused(RefusedReason::Gone))
     );
     let facts = only_foreign.window_facts(WindowId(2)).expect("facts");
-    assert_eq!(facts.program, None);
+    assert_eq!(facts.program(), None);
 }
 
 #[test]
@@ -106,10 +106,10 @@ fn a_window_that_changed_size_during_the_grab_is_gone() {
             let mut facts = self.inner.window_facts(window)?;
             if self.looks.fetch_add(1, Ordering::SeqCst) >= 1 {
                 facts = WindowFacts::new(
-                    facts.owner,
-                    facts.view,
-                    facts.grab,
-                    facts.program,
+                    facts.owner(),
+                    facts.view(),
+                    facts.grab(),
+                    facts.program().cloned(),
                     WindowSize::new(9, 9).expect("size"),
                 );
             }
@@ -130,6 +130,56 @@ fn a_window_that_changed_size_during_the_grab_is_gone() {
     let proof = ask_consent(&part, &request).expect("proof");
     let answer = grab(&part, proof, &TAKE);
     assert_eq!(answer.err(), Some(Refusal::Refused(RefusedReason::Gone)));
+}
+
+#[test]
+fn a_window_that_changed_owner_during_the_grab_is_gone() {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    struct Swapped {
+        inner: FakeScreen,
+        looks: AtomicU32,
+    }
+    impl fs_core_os::sealed::Sealed for Swapped {}
+    impl ScreenPart for Swapped {
+        fn ways(&self) -> Result<ScreenWays, Refusal> {
+            self.inner.ways()
+        }
+        fn now(&self) -> Result<(fs_core_time::BootId, fs_core_time::Ticks), Refusal> {
+            self.inner.now()
+        }
+        fn consent_of(&self, request: &ConsentRequest) -> Result<fs_core_os::ConsentKind, Refusal> {
+            self.inner.consent_of(request)
+        }
+        fn window_facts(&self, window: WindowId) -> Result<WindowFacts, Refusal> {
+            let facts = self.inner.window_facts(window)?;
+            if self.looks.fetch_add(1, Ordering::SeqCst) >= 1 {
+                return Ok(WindowFacts::new(
+                    WindowOwner::Foreign,
+                    facts.view(),
+                    facts.grab(),
+                    None,
+                    facts.size(),
+                ));
+            }
+            Ok(facts)
+        }
+        fn pixels_of(&self, spent: &fs_core_os::Spent) -> Result<fs_core_os::Pixels, Refusal> {
+            self.inner.pixels_of(spent)
+        }
+    }
+    let part = Swapped {
+        inner: screen(),
+        looks: AtomicU32::new(0),
+    };
+    let request = ConsentRequest {
+        target: ScreenTarget::Window(WindowId(1)),
+        take: TAKE,
+    };
+    let proof = ask_consent(&part, &request).expect("proof");
+    assert_eq!(
+        grab(&part, proof, &TAKE).err(),
+        Some(Refusal::Refused(RefusedReason::Gone))
+    );
 }
 
 #[test]

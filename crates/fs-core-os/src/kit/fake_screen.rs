@@ -120,8 +120,7 @@ impl ScreenPart for FakeScreen {
             .iter()
             .rev()
             .find(|(_, found)| {
-                found.facts.owner == WindowOwner::Ours
-                    && found.facts.program.as_ref() == Some(program)
+                found.facts.owner() == WindowOwner::Ours && found.facts.program() == Some(program)
             })
             .map(|(id, _)| WindowId(*id))
             .ok_or(Refusal::Refused(RefusedReason::Gone))

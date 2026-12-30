@@ -77,6 +77,9 @@ impl FakeScreen {
     }
 
     /// Lets time pass.
+    ///
+    /// # Panics
+    /// When another thread panicked while it held the clock (a poisoned lock).
     pub fn advance(&self, by: std::time::Duration) {
         let mut clock = self.clock.lock().expect("the fake clock lock");
         *clock = clock.checked_add(by).unwrap_or(*clock);

@@ -99,6 +99,7 @@ pub fn bench() -> (Native<Pretend>, Pretend) {
     (Native::new(system.clone()), system)
 }
 
+#[allow(clippy::needless_pass_by_value)] // every row writes `at(one())`: the value is made at the call
 pub fn at(version: Version) -> Presence {
     Presence::present(&version.to_string())
 }

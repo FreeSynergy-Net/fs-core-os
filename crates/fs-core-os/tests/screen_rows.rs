@@ -142,8 +142,13 @@ fn a_window_that_cannot_be_grabbed_honestly_is_refused() {
 fn a_way_that_grabs_windows_only_refuses_a_whole_screen() {
     let part = FakeScreen::new(Ok(ScreenWays::new(true, false)))
         .with_window(1, window(Ours, Clear, OwnBuffer));
-    let whole = ask_consent(&part, &request(ScreenTarget::Screen(ScreenId(0)))).expect("proof");
-    assert_eq!(code(grab(&part, whole, &TAKE)), "no-screen");
+    assert_eq!(
+        code(ask_consent(
+            &part,
+            &request(ScreenTarget::Screen(ScreenId(0)))
+        )),
+        "no-screen"
+    );
 }
 
 #[test]

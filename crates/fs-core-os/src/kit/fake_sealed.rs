@@ -39,6 +39,9 @@ impl FakeSealed {
     }
 
     /// The plans the family was given, in order.
+    ///
+    /// # Panics
+    /// When another thread panicked while it held the list (a poisoned lock).
     #[must_use]
     pub fn plans(&self) -> Vec<SealedPlan> {
         self.plans.lock().expect("the fake plans lock").clone()

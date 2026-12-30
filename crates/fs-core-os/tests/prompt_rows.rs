@@ -34,6 +34,7 @@ enum Script {
     No,
     YesToAnotherRequest,
     YesLongAgo,
+    YesInTheFuture,
     Away,
 }
 
@@ -54,6 +55,10 @@ impl TrustedPrompt for Prompt<'_> {
             Script::YesLongAgo => {
                 let before = fs_core_time::Ticks::since_boot(Duration::from_secs(1));
                 Ok(PromptAnswer::new(true, what, (now.0, before)))
+            }
+            Script::YesInTheFuture => {
+                let later = fs_core_time::Ticks::since_boot(Duration::from_secs(3600));
+                Ok(PromptAnswer::new(true, what, (now.0, later)))
             }
             Script::Away => fs_core_os::away(fs_core_os::AwayReason::NoScreen),
         }
@@ -77,6 +82,9 @@ impl ScreenPart for WithPrompt<'_> {
     }
     fn trusted_prompt(&self, _call: &fs_core_os::PromptCall) -> Option<&dyn TrustedPrompt> {
         Some(&self.prompt)
+    }
+    fn can_take(&self, target: ScreenTarget) -> bool {
+        target != ScreenTarget::Screen(ScreenId(1))
     }
     fn consent_of(&self, _request: &ConsentRequest) -> Answer<ConsentKind> {
         panic!("consent_of is not called when the family has a trusted prompt");
@@ -132,6 +140,33 @@ fn a_yes_to_another_request_makes_no_proof() {
 #[test]
 fn an_answer_older_than_its_bound_makes_no_proof() {
     assert_eq!(code(run(Script::YesLongAgo).0), "expired");
+}
+
+#[test]
+fn an_answer_stamped_in_the_future_makes_no_proof() {
+    assert_eq!(code(run(Script::YesInTheFuture).0), "expired");
+}
+
+#[test]
+fn a_target_the_family_cannot_take_is_away_and_the_person_is_never_asked() {
+    let screen = screen();
+    let part = WithPrompt {
+        screen: &screen,
+        prompt: Prompt {
+            screen: &screen,
+            script: Script::Yes,
+            asked: AtomicU32::new(0),
+        },
+    };
+    let refused = ConsentRequest {
+        target: ScreenTarget::Screen(ScreenId(1)),
+        take: TAKE,
+    };
+    assert!(matches!(
+        ask_consent(&part, &refused),
+        Err(Refusal::Away(_))
+    ));
+    assert_eq!(part.prompt.asked.load(Ordering::SeqCst), 0);
 }
 
 #[test]

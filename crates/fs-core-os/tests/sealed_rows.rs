@@ -99,7 +99,7 @@ fn a_family_without_a_way_is_away_and_a_family_missing_a_floor_piece_is_refused(
             Refusal::Refused(RefusedReason::NeedsNotMet),
             "{missing:?}"
         );
-        assert!(family.plans().is_empty());
+        assert_eq!(family.plans(), [] as [fs_core_os::SealedPlan; 0]);
     }
     assert!(empty(&parent), "nothing is made for a refused start");
 }

@@ -46,7 +46,9 @@ impl RequestDigest {
 }
 
 /// The token `ScreenPart::trusted_prompt` asks for: only this crate can make one, so only `ask_consent` can take the prompt out of a screen
-/// part. A family implements the method (it receives the token and ignores it); no other code that holds a screen part can call it:
+/// part. A family implements the method (it receives the token and ignores it); no other code that holds a screen part can call it.
+/// The wall against a screen part that WRAPS a real one and hands the token on to it is the check of the tool that only the `fs-os-*`
+/// families implement `ScreenPart` (the trait is sealed):
 /// ```compile_fail,E0624
 /// fn take(part: &impl fs_core_os::ScreenPart) {
 ///     let _ = part.trusted_prompt(&fs_core_os::PromptCall::new());

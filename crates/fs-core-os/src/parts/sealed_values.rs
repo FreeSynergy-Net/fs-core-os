@@ -203,7 +203,9 @@ impl StartRecipe {
             && !text.chars().any(char::is_control)
             && executable
                 .components()
-                .all(|part| matches!(part, Component::RootDir | Component::Normal(_)));
+                .all(|part| matches!(part, Component::RootDir | Component::Normal(_)))
+            // `components()` drops an inner `.` and a doubled slash, so the written text is read too: every part between slashes is a name
+            && text[1..].split('/').all(|part| !part.is_empty() && part != "." && part != "..");
         let bytes: usize = sample.iter().map(|file| file.bytes().len()).sum();
         let twice = sample
             .iter()

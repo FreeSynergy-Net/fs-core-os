@@ -70,6 +70,12 @@ pub trait ScreenPart: Sealed + Send + Sync {
         away(AwayReason::NoScreen)
     }
 
+    /// Can this family take THIS target at all (a window or a screen it can name)? Asked by [`ask_consent`] right after the ways and BEFORE
+    /// any prompt, so the person is never asked for a target the family then refuses. `false` answers `Away(no-screen)`.
+    fn can_take(&self, _target: ScreenTarget) -> bool {
+        true
+    }
+
     /// The trusted prompt of this family, if it has one (Windows: our prompt). When it is `Some`, [`ask_consent`] asks it itself, checks that the
     /// answer is a fresh "yes" to exactly this request and makes the proof of kind `OurPrompt`; `consent_of` is then not called. The host's
     /// composition root hands the prompt to the family part; only this crate can make the [`PromptCall`] token, so only `ask_consent` can take the prompt out again.
@@ -113,6 +119,9 @@ pub fn ask_consent(
     request: &ConsentRequest,
 ) -> Answer<ConsentProof> {
     offered(part.ways()?, request.target)?;
+    if !part.can_take(request.target) {
+        return away(AwayReason::NoScreen);
+    }
     let kind = if let Some(prompt) = part.trusted_prompt(&PromptCall::new()) {
         agreed_to(prompt, request, &part.now()?)?;
         ConsentKind::OurPrompt

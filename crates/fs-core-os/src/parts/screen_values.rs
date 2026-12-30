@@ -2,7 +2,9 @@
 //!
 //! Pattern: Value Object - every value is checked when it is made; a picture is never larger than the bound, its length always fits its size.
 
-use super::screen_window::{ProgramName, WindowSize};
+use fs_core_value::ProgramName;
+
+use super::screen_window::WindowSize;
 use crate::away::RefusedReason;
 
 /// The most pixels one picture holds (an 8K screen); a larger grab is refused, never cut.

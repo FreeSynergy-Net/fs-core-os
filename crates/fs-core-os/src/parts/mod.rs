@@ -48,7 +48,7 @@ pub use screen_values::{
     ConsentKind, MAX_PIXELS, Pixels, ScreenId, ScreenTarget, ScreenWays, TakeId, WindowFacts,
     WindowGrab, WindowId, WindowOwner, WindowView,
 };
-pub use screen_window::{MAX_PROGRAM_NAME, ProgramName, WindowSize};
+pub use screen_window::WindowSize;
 pub use sealed_order::{RunId, SealedOrder, SealedPlan};
 pub use sealed_profile::sweep_sealed;
 pub use sealed_start::{SealedProcess, SealedRun, SealedStartPart, start_sealed};

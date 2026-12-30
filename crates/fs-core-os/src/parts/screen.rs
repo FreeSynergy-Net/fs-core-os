@@ -5,6 +5,7 @@
 //! is absent from the capability list. The part is SEALED: no other crate can hand the door a pretended screen.
 
 use fs_core_time::{BootId, Ticks};
+use fs_core_value::ProgramName;
 
 use super::screen_prompt::{PromptCall, TrustedPrompt, agreed_to};
 use super::screen_proof::{ConsentProof, Spent};
@@ -12,7 +13,6 @@ use super::screen_values::{
     ConsentKind, Pixels, ScreenTarget, ScreenWays, TakeId, WindowFacts, WindowGrab, WindowId,
     WindowOwner, WindowView,
 };
-use super::screen_window::ProgramName;
 use crate::away::{Answer, AwayReason, Refusal, RefusedReason, away};
 use crate::sealed::Sealed;
 

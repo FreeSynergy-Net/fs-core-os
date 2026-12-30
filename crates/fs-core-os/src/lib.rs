@@ -56,7 +56,7 @@ pub use parts::{
 };
 pub use parts::{
     CONSENT_LIFETIME, ConsentKind, ConsentProof, ConsentRequest, FolderOwner, MAX_PIXELS,
-    MAX_PROGRAM_NAME, OsAccount, Pixels, ProgramName, ScreenId, ScreenPart, ScreenPicture,
+    OsAccount, Pixels, ScreenId, ScreenPart, ScreenPicture,
     ScreenTarget, ScreenWays, Spent, TakeId, WindowFacts, WindowGrab, WindowId, WindowOwner,
     WindowSize, WindowView, ask_consent, grab,
 };

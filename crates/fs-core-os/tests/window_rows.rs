@@ -6,15 +6,16 @@
 
 use fs_core_os::kit::{FakeScreen, Window};
 use fs_core_os::{
-    AwayReason, ConsentRequest, ProgramName, Refusal, RefusedReason, ScreenPart, ScreenTarget,
-    ScreenWays, TakeId, WindowFacts, WindowGrab, WindowId, WindowOwner, WindowSize, WindowView,
-    ask_consent, grab,
+    AwayReason, ConsentRequest, Refusal, RefusedReason, ScreenPart, ScreenTarget, ScreenWays,
+    TakeId, WindowFacts, WindowGrab, WindowId, WindowOwner, WindowSize, WindowView, ask_consent,
+    grab,
 };
+use fs_core_value::ProgramName;
 
 const TAKE: TakeId = TakeId([1; 16]);
 
 fn name(text: &str) -> ProgramName {
-    ProgramName::try_new(text).expect("a program name")
+    ProgramName::of_installed(text).expect("a program name")
 }
 
 fn window(owner: WindowOwner, program: Option<&str>, width: u32) -> Window {
@@ -183,12 +184,7 @@ fn a_window_that_changed_owner_during_the_grab_is_gone() {
 }
 
 #[test]
-fn names_and_sizes_are_checked() {
-    for bad in ["", "people", "fs-", "fs--x", "fs-People", "fs-a b", "fs-x-"] {
-        assert!(ProgramName::try_new(bad).is_err(), "{bad}");
-    }
-    assert!(ProgramName::try_new(&format!("fs-{}", "a".repeat(62))).is_err());
-    assert!(ProgramName::try_new("fs-people-2").is_ok());
+fn sizes_are_checked() {
     assert!(WindowSize::new(0, 5).is_err());
     assert_eq!(
         WindowSize::new(40_000, 40_000),

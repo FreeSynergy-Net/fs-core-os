@@ -8,11 +8,12 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use fs_core_time::{BootId, Ticks};
+use fs_core_value::ProgramName;
 
 use crate::away::{Answer, Refusal, RefusedReason};
 use crate::parts::{
-    ConsentKind, ConsentRequest, Pixels, ProgramName, ScreenPart, ScreenTarget, ScreenWays, Spent,
-    WindowFacts, WindowId, WindowOwner,
+    ConsentKind, ConsentRequest, Pixels, ScreenPart, ScreenTarget, ScreenWays, Spent, WindowFacts,
+    WindowId, WindowOwner,
 };
 use crate::sealed::Sealed;
 

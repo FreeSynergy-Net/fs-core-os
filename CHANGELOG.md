@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed (AI-written, Claude Sonnet 5.5; security class; breaking for every family before the first tag of 0.2.0): `PrivateFolderPart::open_private(folder, &FolderOwner)` names whose the folder must be: `FolderOwner::ThisUser` (the old rule) or `Account(OsAccount)`, the one OS account of a module's service. `OsAccount` is made only by the checked constructors `unix(uid)` (never root) and `windows_sid(text)` (a real SID, never SYSTEM, LOCAL SERVICE, NETWORK SERVICE or Administrators). Every caller passes `ThisUser` in the same wave; there is no second function name. Rows in `tests/folder_owner_rows.rs`; the judging on the open handle is the family's.
 - Added (AI-written, Claude Sonnet 5.5; security class; breaking for every screen family, so the next tag is 0.2.0): `ScreenPart::window_of(&ProgramName)` answers OUR newest window of a program (`Refused(gone)` while none is open; never a foreign window; the caller polls and asks consent only after the window was found), the values `ProgramName` and `WindowSize`, and `WindowFacts` carries `program` (`Some` only for our windows) and `size`; `WindowFacts` has private fields, read through getters, and is made only by `WindowFacts::new` (a foreign window gets no program there). `grab` reads the facts twice and answers `Refused(gone)` when owner, program or size changed between the looks. The fake screen answers `window_of`; rows in `tests/window_rows.rs`.
 
 ## 0.1.1

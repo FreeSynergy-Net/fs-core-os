@@ -9,6 +9,7 @@ use std::ffi::OsStr;
 use std::fs::File;
 use std::path::{Path, PathBuf};
 
+use super::folder_owner::FolderOwner;
 use crate::away::{Answer, AwayReason, away};
 use crate::handle::OsHandle;
 use crate::sealed::Sealed;
@@ -154,11 +155,12 @@ impl Judged {
 /// impl fs_core_os::PrivateFolderPart for Mine {}
 /// ```
 pub trait PrivateFolderPart: Sealed + Send + Sync {
-    /// Opens the folder through a no-follow handle and judges owner and mode on the handle.
+    /// Opens the folder through a no-follow handle and judges owner and mode on the handle: the owner must be `owner` (`ThisUser` = the user
+    /// of this node, `Account(account)` = that OS account, never root or SYSTEM), the mode private (no right for group or others).
     ///
     /// # Errors
-    /// `Away` when the family has no such rule; `Refused` when the folder is not private.
-    fn open_private(&self, _folder: &Path) -> Answer<PrivateFolder> {
+    /// `Away` when the family has no such rule; `Refused` (`NotOwner`, `NotPrivate`, ...) when the folder is not as asked.
+    fn open_private(&self, _folder: &Path, _owner: &FolderOwner) -> Answer<PrivateFolder> {
         away(AwayReason::NotAnswered)
     }
 }

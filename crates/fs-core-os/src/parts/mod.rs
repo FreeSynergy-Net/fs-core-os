@@ -8,6 +8,7 @@
 //! it is the function `random`, chosen inside this crate by target, never passed in.
 
 mod files;
+mod folder_owner;
 mod identity;
 mod listen;
 mod module_folder;
@@ -28,6 +29,7 @@ pub use files::{
     FileHandlePart, Install, Judged, KeyFilePart, PACKAGED_MODULES, PathFloor, PathTarget,
     PrivateFolder, PrivateFolderPart, SYSTEM_DATA, TrustedPathPart,
 };
+pub use folder_owner::{FolderOwner, OsAccount};
 pub use identity::{BootClockPart, Duplex, ImageIdentity, Link, PeerPart, ProcessImagePart};
 pub use listen::{ListenPlace, Listener, Listening};
 pub use module_folder::{ModuleFolder, ModuleFolderPart};

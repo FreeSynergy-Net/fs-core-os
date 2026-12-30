@@ -255,6 +255,8 @@ fn a_recipe_the_contract_cannot_read_is_refused_at_its_birth() {
         "relative/demo",
         "/usr/../bin/sh",
         "/usr/./bin/sh",
+        "/usr//bin/sh",
+        "/usr/bin/",
         "/usr/bin/a\nb",
         "",
     ] {

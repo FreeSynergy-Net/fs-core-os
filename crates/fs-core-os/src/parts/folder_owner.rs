@@ -22,6 +22,9 @@ const FIRST_ORDINARY_RID: u32 = 1000;
 /// The unix id that means "no user" in some calls (`-1`); never an account.
 const UNIX_NO_USER: u32 = u32::MAX;
 
+/// The unix user `nobody`, shared by many services: never the owner of one module's folder.
+const UNIX_NOBODY: u32 = 65534;
+
 /// A decimal number as the OS writes it: digits only, no leading zero (`0` itself is allowed), fitting 32 bits.
 fn plain_u32(text: &str) -> Option<u32> {
     let digits = !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
@@ -37,9 +40,9 @@ impl OsAccount {
     /// A unix account by user id.
     ///
     /// # Errors
-    /// `WrongKind` for user id 0 (root) and for `u32::MAX` (the "no user" value).
+    /// `WrongKind` for user id 0 (root), 65534 (`nobody`, shared by many services) and `u32::MAX` (the "no user" value).
     pub const fn unix(uid: u32) -> Result<Self, RefusedReason> {
-        if uid == 0 || uid == UNIX_NO_USER {
+        if uid == 0 || uid == UNIX_NO_USER || uid == UNIX_NOBODY {
             return Err(RefusedReason::WrongKind);
         }
         Ok(Self(Kind::Unix(uid)))

@@ -11,7 +11,8 @@ fn root_is_never_an_account() {
 }
 
 #[test]
-fn the_nobody_value_is_never_an_account() {
+fn the_no_user_value_and_nobody_are_never_an_account() {
+    assert_eq!(OsAccount::unix(65534), Err(RefusedReason::WrongKind));
     assert_eq!(OsAccount::unix(u32::MAX), Err(RefusedReason::WrongKind));
 }
 

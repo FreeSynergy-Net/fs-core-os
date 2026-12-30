@@ -6,7 +6,7 @@ The contract is not the composition root: nothing here registers or picks a fami
 
 ## Status
 
-0.1.1, the first release: lightly tested, the kit rows run in CI with the rustc cfg `fs_os_fake`. Open work is in CHECKLIST.md.
+0.2.0 (0.1.1 was the first release): lightly tested, the kit rows run in CI with the rustc cfg `fs_os_fake`. Open work is in CHECKLIST.md.
 
 ## Part of FreeSynergy
 

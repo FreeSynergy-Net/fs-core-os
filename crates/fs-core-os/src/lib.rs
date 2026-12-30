@@ -55,9 +55,10 @@ pub use parts::{
     SYSTEM_DATA, ToolIdentity, TrustedPathPart, TrustedProgramPart, TrustedTool,
 };
 pub use parts::{
-    CONSENT_LIFETIME, ConsentKind, ConsentProof, ConsentRequest, MAX_PIXELS, Pixels, ScreenId,
-    ScreenPart, ScreenPicture, ScreenTarget, ScreenWays, Spent, TakeId, WindowFacts, WindowGrab,
-    WindowId, WindowOwner, WindowView, ask_consent, grab,
+    CONSENT_LIFETIME, ConsentKind, ConsentProof, ConsentRequest, MAX_PIXELS, MAX_PROGRAM_NAME,
+    Pixels, ProgramName, ScreenId, ScreenPart, ScreenPicture, ScreenTarget, ScreenWays, Spent,
+    TakeId, WindowFacts, WindowGrab, WindowId, WindowOwner, WindowSize, WindowView, ask_consent,
+    grab,
 };
 pub use parts::{
     ListenPlace, Listener, Listening, OutputFolder, OutputFolderPart, OutputSink, PassedFile,

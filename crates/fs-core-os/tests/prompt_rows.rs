@@ -11,7 +11,7 @@ use fs_core_os::kit::{FakeScreen, Window};
 use fs_core_os::{
     Answer, ConsentKind, ConsentRequest, PROMPT_ANSWER_LIFETIME, PromptAnswer, Refusal, ScreenId,
     ScreenPart, ScreenTarget, ScreenWays, TakeId, TrustedPrompt, WindowFacts, WindowGrab, WindowId,
-    WindowOwner, WindowView, ask_consent,
+    WindowOwner, WindowSize, WindowView, ask_consent,
 };
 
 const TAKE: TakeId = TakeId([1; 16]);
@@ -95,11 +95,13 @@ fn screen() -> FakeScreen {
     FakeScreen::new(Ok(ScreenWays::new(true, true))).with_window(
         1,
         Window {
-            facts: WindowFacts {
-                owner: WindowOwner::Foreign,
-                view: WindowView::Clear,
-                grab: WindowGrab::OwnBuffer,
-            },
+            facts: WindowFacts::new(
+                WindowOwner::Foreign,
+                WindowView::Clear,
+                WindowGrab::OwnBuffer,
+                None,
+                WindowSize::new(2, 2).expect("size"),
+            ),
             grey: 7,
         },
     )

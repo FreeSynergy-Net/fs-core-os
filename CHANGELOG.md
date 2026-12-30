@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added (AI-written, Claude Sonnet 5.5; security class; breaking for every screen family, so the next tag is 0.2.0): `ScreenPart::window_of(&ProgramName)` answers OUR newest window of a program (`Refused(gone)` while none is open; never a foreign window; the caller polls and asks consent only after the window was found), the values `ProgramName` and `WindowSize`, and `WindowFacts` carries `program` (`Some` only for our windows) and `size`; `WindowFacts` is `non_exhaustive` with `WindowFacts::new`. `grab` reads the facts twice and answers `Refused(gone)` when program or size changed between the looks. The fake screen answers `window_of`; rows in `tests/window_rows.rs`.
+
 ## 0.1.1
 
 - Fixed (AI-written, Claude Sonnet 5.5): the release workflow of this repository grants the called workflow the five rights it asks (`id-token`, `attestations` and `packages` write besides `actions: read` and `contents: write`). The tag `v0.1.0` was pushed with fewer: GitHub refused to start the release run (`startup_failure`), so `v0.1.0` has NO release and NO package; a published tag is never rewritten or deleted, so it stays as it is and this version is the first release. The code is that of 0.1.0 (its notes below are the content of this release); the only other changes are the recipe rows below and the card SR-1 (rows and a card, no code).

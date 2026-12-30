@@ -8,9 +8,9 @@ use std::time::Duration;
 
 use fs_core_os::kit::{FakeScreen, Window};
 use fs_core_os::{
-    AwayReason, CONSENT_LIFETIME, ConsentKind, ConsentRequest, OsNode as _, Refusal, RootNode,
-    ScreenId, ScreenPart, ScreenTarget, ScreenWays, TakeId, WindowFacts, WindowGrab, WindowId,
-    WindowOwner, WindowView, ask_consent, grab,
+    AwayReason, CONSENT_LIFETIME, ConsentKind, ConsentRequest, OsNode as _, ProgramName, Refusal,
+    RootNode, ScreenId, ScreenPart, ScreenTarget, ScreenWays, TakeId, WindowFacts, WindowGrab,
+    WindowId, WindowOwner, WindowSize, WindowView, ask_consent, grab,
 };
 
 use WindowGrab::{OwnBuffer, Region};
@@ -22,7 +22,13 @@ const OTHER_TAKE: TakeId = TakeId([2; 16]);
 
 fn window(owner: WindowOwner, view: WindowView, grab: WindowGrab) -> Window {
     Window {
-        facts: WindowFacts { owner, view, grab },
+        facts: WindowFacts::new(
+            owner,
+            view,
+            grab,
+            Some(ProgramName::try_new("fs-people").expect("name")),
+            WindowSize::new(2, 2).expect("size"),
+        ),
         grey: 7,
     }
 }

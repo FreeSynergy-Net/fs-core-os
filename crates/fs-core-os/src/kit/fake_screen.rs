@@ -11,13 +11,13 @@ use fs_core_time::{BootId, Ticks};
 
 use crate::away::{Answer, Refusal, RefusedReason};
 use crate::parts::{
-    ConsentKind, ConsentRequest, Pixels, ScreenPart, ScreenTarget, ScreenWays, Spent, WindowFacts,
-    WindowId,
+    ConsentKind, ConsentRequest, Pixels, ProgramName, ScreenPart, ScreenTarget, ScreenWays, Spent,
+    WindowFacts, WindowId, WindowOwner,
 };
 use crate::sealed::Sealed;
 
 /// One pretended window: what the OS says about it and its pixels (a flat colour of a size).
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Window {
     /// What the OS knows about it.
     pub facts: WindowFacts,
@@ -115,10 +115,22 @@ impl ScreenPart for FakeScreen {
         }
     }
 
+    fn window_of(&self, program: &ProgramName) -> Answer<WindowId> {
+        self.windows
+            .iter()
+            .rev()
+            .find(|(_, found)| {
+                found.facts.owner == WindowOwner::Ours
+                    && found.facts.program.as_ref() == Some(program)
+            })
+            .map(|(id, _)| WindowId(*id))
+            .ok_or(Refusal::Refused(RefusedReason::Gone))
+    }
+
     fn window_facts(&self, window: WindowId) -> Answer<WindowFacts> {
         self.windows
             .get(&window.0)
-            .map(|found| found.facts)
+            .map(|found| found.facts.clone())
             .ok_or(Refusal::Refused(RefusedReason::Gone))
     }
 

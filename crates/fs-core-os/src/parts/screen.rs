@@ -12,6 +12,7 @@ use super::screen_values::{
     ConsentKind, Pixels, ScreenTarget, ScreenWays, TakeId, WindowFacts, WindowGrab, WindowId,
     WindowOwner, WindowView,
 };
+use super::screen_window::ProgramName;
 use crate::away::{Answer, AwayReason, Refusal, RefusedReason, away};
 use crate::sealed::Sealed;
 
@@ -92,6 +93,15 @@ pub trait ScreenPart: Sealed + Send + Sync {
         away(AwayReason::NoScreen)
     }
 
+    /// The OUR window of one program (the newest if several are open): the lookup `take.window` waits on. It never answers a foreign
+    /// window. The part does not wait: the caller polls, and asks the person only after a window was found.
+    ///
+    /// # Errors
+    /// `Away` without a way, `Refused(gone)` while no window of that program is open.
+    fn window_of(&self, _program: &ProgramName) -> Answer<WindowId> {
+        away(AwayReason::NoScreen)
+    }
+
     /// What the OS knows about one window (never a title).
     ///
     /// # Errors
@@ -151,9 +161,9 @@ fn offered(ways: ScreenWays, target: ScreenTarget) -> Answer<()> {
     }
 }
 
-fn window_holds(part: &(impl ScreenPart + ?Sized), spent: &Spent) -> Answer<()> {
+fn window_holds(part: &(impl ScreenPart + ?Sized), spent: &Spent) -> Answer<Option<WindowFacts>> {
     let ScreenTarget::Window(window) = spent.target() else {
-        return Ok(());
+        return Ok(None);
     };
     let facts = part.window_facts(window)?;
     if spent.kind() == ConsentKind::OwnWindow && facts.owner != WindowOwner::Ours {
@@ -165,7 +175,19 @@ fn window_holds(part: &(impl ScreenPart + ?Sized), spent: &Spent) -> Answer<()> 
     if facts.view == WindowView::Covered && facts.grab != WindowGrab::OwnBuffer {
         return Err(Refusal::Refused(RefusedReason::Covered));
     }
-    Ok(())
+    Ok(Some(facts))
+}
+
+/// The id may be reused between the two looks: the program and the size must be the same, else the window is gone.
+fn same_window(before: Option<WindowFacts>, after: Option<WindowFacts>) -> Answer<()> {
+    match (before, after) {
+        (Some(first), Some(second))
+            if first.program != second.program || first.size != second.size =>
+        {
+            Err(Refusal::Refused(RefusedReason::Gone))
+        }
+        _ => Ok(()),
+    }
 }
 
 /// Spends the proof and grabs: no pixels without a proof, none for another take, none after the bound (read on the family's own clock),
@@ -184,9 +206,9 @@ pub fn grab(
     if spent.kind() == ConsentKind::OwnWindow && matches!(spent.target(), ScreenTarget::Screen(_)) {
         return Err(Refusal::Refused(RefusedReason::WrongTarget));
     }
-    window_holds(part, &spent)?;
+    let before = window_holds(part, &spent)?;
     let pixels = part.pixels_of(&spent)?;
-    window_holds(part, &spent)?;
+    same_window(before, window_holds(part, &spent)?)?;
     Ok(ScreenPicture {
         pixels,
         target: spent.target(),

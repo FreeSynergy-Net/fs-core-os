@@ -18,6 +18,7 @@ mod screen;
 mod screen_prompt;
 mod screen_proof;
 mod screen_values;
+mod screen_window;
 mod sealed_order;
 mod sealed_profile;
 mod sealed_start;
@@ -45,6 +46,7 @@ pub use screen_values::{
     ConsentKind, MAX_PIXELS, Pixels, ScreenId, ScreenTarget, ScreenWays, TakeId, WindowFacts,
     WindowGrab, WindowId, WindowOwner, WindowView,
 };
+pub use screen_window::{MAX_PROGRAM_NAME, ProgramName, WindowSize};
 pub use sealed_order::{RunId, SealedOrder, SealedPlan};
 pub use sealed_profile::sweep_sealed;
 pub use sealed_start::{SealedProcess, SealedRun, SealedStartPart, start_sealed};

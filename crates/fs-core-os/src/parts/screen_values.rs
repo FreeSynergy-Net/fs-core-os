@@ -2,6 +2,7 @@
 //!
 //! Pattern: Value Object - every value is checked when it is made; a picture is never larger than the bound, its length always fits its size.
 
+use super::screen_window::{ProgramName, WindowSize};
 use crate::away::RefusedReason;
 
 /// The most pixels one picture holds (an 8K screen); a larger grab is refused, never cut.
@@ -101,7 +102,8 @@ pub enum WindowGrab {
 }
 
 /// What the OS knows about one window, measured by the part (never read from a title).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct WindowFacts {
     /// Whose window it is.
     pub owner: WindowOwner,
@@ -109,6 +111,35 @@ pub struct WindowFacts {
     pub view: WindowView,
     /// How the way reads it.
     pub grab: WindowGrab,
+    /// The program of the window: `Some` only when the window is ours (a foreign window never carries a name).
+    pub program: Option<ProgramName>,
+    /// The size of the window.
+    pub size: WindowSize,
+}
+
+impl WindowFacts {
+    /// The facts of one window; a foreign window drops any program name it was given.
+    #[must_use]
+    pub fn new(
+        owner: WindowOwner,
+        view: WindowView,
+        grab: WindowGrab,
+        program: Option<ProgramName>,
+        size: WindowSize,
+    ) -> Self {
+        let program = if owner == WindowOwner::Ours {
+            program
+        } else {
+            None
+        };
+        Self {
+            owner,
+            view,
+            grab,
+            program,
+            size,
+        }
+    }
 }
 
 /// Raw pixels, four bytes (red, green, blue, alpha) each, row by row.

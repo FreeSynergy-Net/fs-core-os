@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Fixed (AI-written, Claude Sonnet 5.5): the release workflow of this repository grants the called workflow the five rights it asks (`id-token`, `attestations` and `packages` write besides `actions: read` and `contents: write`). The tag `v0.1.0` was pushed with fewer: GitHub refused to start the release run (`startup_failure`), so `v0.1.0` has NO release and NO package; a published tag is never rewritten or deleted, so it stays as it is and this version is the first release. Nothing else changed from 0.1.0 (the notes of 0.1.0 below are the content of this release).
+
 ## 0.1.0
 
 - Added (AI-written, Claude Sonnet 5.5): the rows of the recipe refuse `/usr//bin/sh` and `/usr/bin/` too (a doubled slash and a trailing one); card SR-1 names the Windows separators.
